@@ -5,9 +5,10 @@ import * as L from '../codeplug/layout.js';
 import * as ODDB from '../codeplug/oddb.js';
 import {DTMF_DURATIONS_SIZE, SETTINGS, SETTINGS_SIZE} from '../codeplug/settings.js';
 import * as SMS from '../codeplug/sms.js';
+import {validateCodeplug} from '../codeplug/validate.js';
 import {t} from '../i18n.js';
 import {radioBaud, RadioLink, SPEED_MAX, SPEED_MIN, SPEED_SETTING_KEY} from '../radio/link.js';
-import {$, progress, status, toast} from './dom.js';
+import {$, dialog, el, progress, status, toast} from './dom.js';
 import {fetchTles, loadTleCatalog, refreshOrbits, satAgeDays} from './pages/satellites.js';
 import {app, online, render, setConnected, showRadio} from './state.js';
 
@@ -210,6 +211,20 @@ async function speedBack() {
 // The radio's regions as they are, our ranges replaced, the sectors that differ written; then the radio restarts
 export async function writeRadio() {
     try {
+        const report = validateCodeplug(app.codeplug);
+        if (report.errors.length || report.warnings.length) {
+            const lines = [...report.errors, ...report.warnings].map((x) =>
+                `${x.level === 'error' ? '[ERROR]' : '[WARNING]'} ${x.message}`);
+            const action = await dialog(t(report.errors.length ? 'codeplugInvalid' : 'codeplugReview'),
+                el('div', {},
+                    el('p', {}, t(report.errors.length ? 'codeplugInvalidHelp' : 'codeplugReviewHelp')),
+                    el('textarea', {class: 'review-list', rows: Math.min(16, lines.length + 1), readOnly: true, value: lines.join('\n')})),
+                report.errors.length ? [[t('close'), null, 'primary']] :
+                    [[t('cancel'), null, 'ghost'], [t('writeAnyway'), 'write', 'primary']]);
+            if (action !== 'write') {
+                return;
+            }
+        }
         const noTle = () => app.codeplug.satellites.filter((s) => !s.tle1.trim() || !s.tle2.trim());
         if (app.codeplug.satellites.length) { // the orbits as new as they get
             if (!app.tleCatalog || app.tleCatalog.error) {

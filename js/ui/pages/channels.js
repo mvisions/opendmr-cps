@@ -73,7 +73,21 @@ function channelEditor(ch, opts) {
                 field(t('squelch'), select([[0, t('fromRadio')], ...Array.from({length: 21}, (_, i) => [i + 1, (i * 5) + '%'])],
                     ch.squelch, (v) => set('squelch')(+v))),
             )) : el('div', {class: 'section'}, el('h4', {}, t(p25 ? 'secP25' : nxdn ? 'secNxdn' : m17 ? 'secM17' : 'secDmr')),
-                p25 ? el('p', {class: 'muted p25-help'}, t('p25TrunkHelp')) : null,
+                p25 ? el('div', {class: 'p25-tools'},
+                    el('p', {class: 'muted p25-help'}, t('p25TrunkHelp')),
+                    button(t('p25RxOnlyPreset'), null, () => {
+                        ch.rxOnly = true;
+                        if (!Number.isInteger(ch.nac) || ch.nac < 0 || ch.nac > 0xFFF) {
+                            ch.nac = 0x293;
+                        }
+                        opts.changed?.();
+                        draw();
+                    }, 'ghost'),
+                    button(t('p25NacAnyPreset'), null, () => {
+                        ch.nac = P25_NAC_ANY;
+                        opts.changed?.();
+                        draw();
+                    }, 'ghost')) : null,
                 el('div', {class: 'fields'},
                 m17 ? field(t('can'), select([...Array(M17_CAN_MAX + 1).keys()].map((i) => [i, i]), ch.can,
                     (v) => set('can')(+v)), {help: 'helpCan'}) : null,
@@ -219,7 +233,7 @@ export function viewChannels(main) {
             return `CC${ch.colourCode} · TS${ch.timeslot}`;
         }
         if (ch.mode === 'P25') {
-            return 'NAC' + ch.nac.toString(16).toUpperCase().padStart(3, '0');
+            return `NAC ${ch.nac.toString(16).toUpperCase().padStart(3, '0')}${ch.rxOnly ? ' · ' + t('rxOnly') : ''}`;
         }
         if (ch.mode === 'NXDN') {
             return 'RAN' + ch.ran;
