@@ -53,6 +53,8 @@ export const GROUPS = [
         {id: 'sqlVhf', en: 'VHF squelch', zh: 'VHF静噪', es: 'Squelch VHF', o: 98, s: 1, n: [1, 21], f: (v) => `${(v - 1) * 5}%`},
         {id: 'sql220', en: '220 squelch', zh: '220静噪', es: 'Squelch 220', o: 99, s: 1, n: [1, 21], f: (v) => `${(v - 1) * 5}%`},
         {id: 'sqlUhf', en: 'UHF squelch', zh: 'UHF静噪', es: 'Squelch UHF', o: 100, s: 1, n: [1, 21], f: (v) => `${(v - 1) * 5}%`},
+        {id: 'p25Squelch', en: 'P25 squelch', zh: 'P25静噪', es: 'Squelch P25', o: 36, s: 4, b: [27, 31], n: [1, 21],
+            f: (v) => `${(v - 1) * 5}%`, read: (v) => ((v < 1 || v > 21) ? 10 : v)},
         {id: 'pttLatch', en: 'PTT latch', zh: 'PTT锁定', es: 'Bloqueo PTT', o: 36, s: 4, b: [1, 1], c: ONOFF},
         {id: 'privateCalls', en: 'Allow private calls', zh: '允许个呼', es: 'Permitir llamadas privadas', o: 90, s: 1, c: [[0, 'Off', '关', 'Desactivado'], [1, 'On', '开', 'Activado'], [2, 'PTT', 'PTT', 'PTT']]},
         {id: 'txPower', en: 'Default power', zh: '默认功率', es: 'Potencia predeterminada', o: 66, s: 1, // the channels and VFOs set to Radio
