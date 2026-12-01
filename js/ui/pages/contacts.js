@@ -20,6 +20,7 @@ export function viewContacts(main) {
     const drawer = el('div', {class: 'card drawer'});
 
     function row(c) {
+        const modes = [...new Set(app.codeplug.channels.filter((ch) => ch.contact === c.index).map((ch) => ch.mode))];
         const tr = el('tr', {class: c === selected ? 'selected' : '', onclick: () => {
             selected = c;
             body.querySelectorAll('tr').forEach((r) => r.classList.remove('selected'));
@@ -31,7 +32,8 @@ export function viewContacts(main) {
         el('td', {class: 'name'}, c.name),
         el('td', {class: 'mono'}, c.id),
         el('td', {class: 'dim'}, t(c.callType)),
-        el('td', {class: 'dim'}, c.timeslot ? 'TS' + c.timeslot : ''));
+        el('td', {class: 'dim'}, c.timeslot ? 'TS' + c.timeslot : ''),
+        el('td', {class: 'dim'}, modes.join(' / ')));
         c.row = tr;
         return tr;
     }
@@ -119,7 +121,7 @@ export function viewContacts(main) {
             el('div', {class: 'card', style: 'flex:1;min-width:0'},
                 el('div', {class: 'table-wrap'},
                     el('table', {class: 'grid'},
-                        el('thead', {}, el('tr', {}, bulk.head, ['number', 'name', 'id', 'callType', 'tsOverride']
+                        el('thead', {}, el('tr', {}, bulk.head, ['number', 'name', 'id', 'callType', 'tsOverride', 'usage']
                             .map((k) => el('th', {}, t(k))))),
                         body))),
             drawer));

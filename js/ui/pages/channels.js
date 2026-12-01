@@ -76,6 +76,7 @@ function channelEditor(ch, opts) {
                     ch.squelch, (v) => set('squelch')(+v))),
             )) : el('div', {class: 'section'}, el('h4', {}, t(p25 ? 'secP25' : nxdn ? 'secNxdn' : m17 ? 'secM17' :
                 ysf ? 'secYsf' : 'secDmr')),
+                p25 ? el('p', {class: 'muted p25-help'}, t('p25TrunkHelp')) : null,
                 el('div', {class: 'fields'},
                 m17 ? field(t('can'), select([...Array(M17_CAN_MAX + 1).keys()].map((i) => [i, i]), ch.can,
                     (v) => set('can')(+v)), {help: 'helpCan'}) : null,
@@ -91,7 +92,7 @@ function channelEditor(ch, opts) {
                 }, (v) => v.toString(16).toUpperCase().padStart(3, '0') + (v === P25_NAC_ANY ? ' (' + t('nacAny') + ')' : '')))
                     : field(t('colourCode'), select([...Array(16).keys()].map((i) => [i, i]), ch.colourCode, (v) => set('colourCode')(+v))),
                 !dmr ? null : field(t('timeslot'), select([[1, 'TS1'], [2, 'TS2']], ch.timeslot, (v) => set('timeslot')(+v))),
-                (m17 || ysf) ? null : field(t('contact'), select([[0, t('none')], ...app.codeplug.contacts.map((c) => [c.index, `${c.name} · ${c.id}`])],
+                (m17 || ysf) ? null : field(t(p25 ? 'talkgroup' : 'contact'), select([[0, t('none')], ...app.codeplug.contacts.map((c) => [c.index, `${c.name} · ${c.id}`])],
                     ch.contact, (v) => set('contact')(+v)), {wide: true}),
                 (m17 || ysf) ? null : field(t('rxGroup'), select([[0, t('none')], ...app.codeplug.rxGroups.map((g) => [g.number, g.name])],
                     ch.rxGroup, (v) => set('rxGroup')(+v)), {wide: true}),
@@ -223,7 +224,7 @@ export function viewChannels(main) {
             return `CC${ch.colourCode} · TS${ch.timeslot}`;
         }
         if (ch.mode === 'P25') {
-            return 'NAC' + ch.nac.toString(16).toUpperCase().padStart(3, '0');
+            return `NAC ${ch.nac.toString(16).toUpperCase().padStart(3, '0')}${ch.rxOnly ? ' · ' + t('rxOnly') : ''}`;
         }
         if (ch.mode === 'NXDN') {
             return 'RAN' + ch.ran;
