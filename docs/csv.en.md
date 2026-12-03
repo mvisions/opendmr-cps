@@ -44,13 +44,13 @@ Two ways, as in the OpenGD77 CPS:
 
 ## Channels.csv columns
 
-The first 28 are the OpenGD77 ones, the last 4 OpenDMR's.
+The first 28 are the OpenGD77 ones; the following columns are OpenDMR's.
 
 | Column | Values |
 | --- | --- |
 | Channel Number | 1 – 1024 (Replace only) |
 | Channel Name | 16 bytes at most (a Chinese character takes 2); characters without a GB2312 code show as ? |
-| Channel Type | `Analogue` (FM), `Digital` (DMR); OpenDMR also `AM`, `USB`, `LSB`, `P25`, `NXDN`, `M17`, `YSF` |
+| Channel Type | `Analogue` (FM), `Digital` (DMR); OpenDMR also `AM`, `USB`, `LSB`, `P25`, `NXDN`, `NXDN Scramble`, `M17`, `YSF` |
 | Rx Frequency | MHz, `439.46250` |
 | Tx Frequency | MHz; empty: the Rx frequency |
 | Bandwidth (kHz) | `12.5` or `25` (analogue) |
@@ -77,6 +77,8 @@ The first 28 are the OpenGD77 ones, the last 4 OpenDMR's.
 | CAN | **OpenDMR**: M17's channel access number, 0 - 15, empty: 0 (transmitted; receive: not filtered) |
 | DG-ID | **OpenDMR**: YSF's DG-ID, 0 - 99, empty: 0 (transmitted; receive: not filtered) |
 | P25 Trunk | **OpenDMR**: the P25 channel is a trunked system's control channel (Yes / No, empty = No): the radio follows its voice channel grants and never transmits on it; empty in other modes |
+| NXDN Scrambler Key | **OpenDMR**: the NXDN Type-1 voice scrambler key, 0 – 32767; 0 disables descrambling |
+| NXDN Scrambler Key ID | **OpenDMR**: the NXDN scrambler key identifier, 1 – 63 |
 
 `Yes / No` columns also take `True / False`, `1 / 0`.
 

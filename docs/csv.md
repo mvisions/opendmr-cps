@@ -39,13 +39,13 @@
 
 ## Channels.csv 的列
 
-前 28 列和 OpenGD77 一样，后 4 列是 OpenDMR 的。
+前 28 列和 OpenGD77 一样；后续列是 OpenDMR 的。
 
 | 列 | 值 |
 | --- | --- |
 | Channel Number | 1 – 1024（只在「替换」时用） |
 | Channel Name | 最多 16 字节（汉字算 2 个），GB2312 里没有的字显示成 ? |
-| Channel Type | `Analogue`（FM）、`Digital`（DMR）；OpenDMR 另有 `AM`、`USB`、`LSB`、`P25`、`NXDN`、`M17`、`YSF` |
+| Channel Type | `Analogue`（FM）、`Digital`（DMR）；OpenDMR 另有 `AM`、`USB`、`LSB`、`P25`、`NXDN`、`NXDN Scramble`、`M17`、`YSF` |
 | Rx Frequency | MHz，如 `439.46250` |
 | Tx Frequency | MHz；空 = 和接收一样 |
 | Bandwidth (kHz) | `12.5` 或 `25`（模拟信道） |
@@ -72,6 +72,8 @@
 | CAN | **OpenDMR**：M17 的信道接入号，0 - 15，空 = 0（发射用；接收不过滤） |
 | DG-ID | **OpenDMR**：YSF 的 DG-ID，0 - 99，空 = 0（发射用；接收不过滤） |
 | P25 Trunk | **OpenDMR**：P25 信道是集群的控制信道（Yes / No，空 = No）：电台跟随它的话音信道分配，不在它上面发射；别的模式留空 |
+| NXDN Scrambler Key | **OpenDMR**：NXDN Type-1 语音扰码密钥，0 – 32767；0 表示关闭解扰 |
+| NXDN Scrambler Key ID | **OpenDMR**：NXDN 扰码密钥标识，1 – 63 |
 
 `Yes / No` 的列也接受 `True / False`、`1 / 0`。
 

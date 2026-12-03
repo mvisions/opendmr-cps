@@ -2,7 +2,7 @@
 // radio can't use; shown for a review, the write can go on anyway. Errors: the radio can't receive on the channel
 // or its contact is gone; warnings: the rest. A channel that never transmits (Rx only, a P25 control channel) isn't
 // checked for its Tx frequency. From the idea and the code of #40 (mvisions).
-import {frequencyValid} from './codeplug.js';
+import {frequencyValid, isNxdnMode} from './codeplug.js';
 
 function issue(key, params) {
     return {key, params};
@@ -30,7 +30,7 @@ export function validateCodeplug(cp) {
         if (!neverTransmits(ch) && !frequencyValid(ch.tx)) {
             warnings.push(issue('checkTxFrequency', {name}));
         }
-        if (['DMR', 'P25', 'NXDN'].includes(ch.mode) && ch.contact && !contacts.has(ch.contact)) {
+        if ((['DMR', 'P25'].includes(ch.mode) || isNxdnMode(ch.mode)) && ch.contact && !contacts.has(ch.contact)) {
             errors.push(issue('checkMissingContact', {name}));
         }
         if ((ch.mode === 'P25') && (!Number.isInteger(ch.nac) || (ch.nac < 0) || (ch.nac > 0xFFF))) {

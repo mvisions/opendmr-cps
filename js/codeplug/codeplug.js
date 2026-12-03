@@ -11,11 +11,17 @@ import * as SAT from './satellites.js';
 import * as TH from './themes.js';
 import * as BOOT from './boot_image.js';
 
-export const MODES = ['FM', 'DMR', 'P25', 'NXDN', 'M17', 'YSF', 'AM', 'USB', 'LSB'];
-export const DIGITAL_MODES = ['DMR', 'P25', 'NXDN', 'M17', 'YSF'];
+export const NXDN_SCRAMBLE_MODE = 'NXDN Scramble';
+export const MODES = ['FM', 'DMR', 'P25', 'NXDN', NXDN_SCRAMBLE_MODE, 'M17', 'YSF', 'AM', 'USB', 'LSB'];
+export const DIGITAL_MODES = ['DMR', 'P25', 'NXDN', NXDN_SCRAMBLE_MODE, 'M17', 'YSF'];
+export const isNxdnMode = (mode) => mode === 'NXDN' || mode === NXDN_SCRAMBLE_MODE;
 const OPENDMR_MODE_TAG = 0xA0;       // codeplug.c: byte 37, 0xA1 AM, 0xA2 USB, 0xA3 LSB; 0xA4 P25, 0xA5 NXDN, 0xA6 M17, 0xA7 YSF (byte 24 digital)
 const OPENDMR_MODE_P25 = 0xA4;
 const OPENDMR_MODE_NXDN = 0xA5;
+const NXDN_SCRAMBLE_TAG = 0x40; // byte 42 (unused2), 01xxxxxx: NXDN Scramble and the key ID
+const NXDN_SCRAMBLE_TAG_MASK = 0xC0;
+const NXDN_SCRAMBLER_KEY_MAX = 32767;
+const NXDN_SCRAMBLER_KEY_ID_MAX = 63;
 const OPENDMR_MODE_M17 = 0xA6;
 const OPENDMR_MODE_YSF = 0xA7;
 // NXDN's RAN (codeplug.h codeplug_nxdn_ran()): 0 - 63 in byte 44 (DMR's colour code); out of range: 1. 0 receives any
@@ -415,6 +421,9 @@ export class Codeplug {
             const index = raw[37] ^ OPENDMR_MODE_TAG;
             mode = ['FM', 'AM', 'USB', 'LSB'][index] ?? 'FM';
         }
+        if (mode === 'NXDN' && (raw[42] & NXDN_SCRAMBLE_TAG_MASK) === NXDN_SCRAMBLE_TAG) {
+            mode = NXDN_SCRAMBLE_MODE;
+        }
         const optionalId = (raw[38] & FLAG1_OPTIONAL_DMR_ID) ? ((raw[39] << 16) | (raw[40] << 8) | raw[41]) : 0;
         return {
             number,
@@ -426,8 +435,11 @@ export class Codeplug {
             txTone: toneFromCodeplug(u16(raw, 34)),
             power: raw[25],          // 0: the radio's setting, 1 - 10: POWER_LEVELS[power - 1]
             tot: raw[27] * 15,       // s, 0: off
-            colourCode: (mode === 'P25' || mode === 'NXDN' || mode === 'M17' || mode === 'YSF') ? 1 : (raw[44] & 0x0F),
+            colourCode: (mode === 'P25' || isNxdnMode(mode) || mode === 'M17' || mode === 'YSF') ? 1 : (raw[44] & 0x0F),
             ran: (raw[44] <= NXDN_RAN_MAX) ? raw[44] : NXDN_RAN_DEFAULT,
+            nxdnScramblerKey: u16(raw, 52) <= NXDN_SCRAMBLER_KEY_MAX ? u16(raw, 52) : 0,
+            nxdnScramblerKeyId: ((raw[42] & NXDN_SCRAMBLE_TAG_MASK) === NXDN_SCRAMBLE_TAG &&
+                (raw[42] & 0x3F) !== 0) ? (raw[42] & 0x3F) : 1,
             can: (raw[44] <= M17_CAN_MAX) ? raw[44] : 0,
             dgid: (raw[42] === YSF_DGID_TAG && raw[44] <= YSF_DGID_MAX) ? raw[44] : 0,
             nac: ((raw[42] & 0xF0) === 0xA0) ? (((raw[42] & 0x0F) << 8) | raw[44]) : P25_NAC_DEFAULT,
@@ -462,7 +474,7 @@ export class Codeplug {
         setU32(raw, 16, toBcd(Math.round(ch.rx / 10)));
         setU32(raw, 20, toBcd(Math.round(ch.tx / 10)));
         raw[24] = DIGITAL_MODES.includes(ch.mode) ? 1 : 0;
-        raw[37] = (ch.mode === 'P25') ? OPENDMR_MODE_P25 : (ch.mode === 'NXDN') ? OPENDMR_MODE_NXDN :
+        raw[37] = (ch.mode === 'P25') ? OPENDMR_MODE_P25 : isNxdnMode(ch.mode) ? OPENDMR_MODE_NXDN :
             (ch.mode === 'M17') ? OPENDMR_MODE_M17 : (ch.mode === 'YSF') ? OPENDMR_MODE_YSF :
             (ANALOG_MODE_INDEX[ch.mode] ? (OPENDMR_MODE_TAG | ANALOG_MODE_INDEX[ch.mode]) : 0);
         setU16(raw, 32, toneToCodeplug(ch.rxTone));
@@ -472,8 +484,18 @@ export class Codeplug {
         if (ch.mode === 'P25') {
             raw[44] = ch.nac & 0xFF;
             raw[42] = 0xA0 | ((ch.nac >> 8) & 0x0F);
-        } else if (ch.mode === 'NXDN') {
+        } else if (isNxdnMode(ch.mode)) {
             raw[44] = Math.min(Math.max(ch.ran, 0), NXDN_RAN_MAX);
+            if (ch.mode === NXDN_SCRAMBLE_MODE) {
+                const keyId = Number.isInteger(ch.nxdnScramblerKeyId)
+                    ? Math.min(Math.max(ch.nxdnScramblerKeyId, 1), NXDN_SCRAMBLER_KEY_ID_MAX) : 1;
+                const key = Number.isInteger(ch.nxdnScramblerKey)
+                    ? Math.min(Math.max(ch.nxdnScramblerKey, 0), NXDN_SCRAMBLER_KEY_MAX) : 0;
+                raw[42] = NXDN_SCRAMBLE_TAG | keyId;
+                setU16(raw, 52, key);
+            } else {
+                raw[42] = 0;
+            }
         } else if (ch.mode === 'M17') {
             raw[44] = Math.min(Math.max(ch.can ?? 0, 0), M17_CAN_MAX);
         } else if (ch.mode === 'YSF') {
@@ -533,7 +555,8 @@ export class Codeplug {
             number, name: 'CH' + number, mode: 'FM', rx: 145500000, tx: 145500000, rxTone: '', txTone: '',
             power: 0, tot: 0, colourCode: 1, nac: P25_NAC_DEFAULT, ran: NXDN_RAN_DEFAULT, can: 0, dgid: 0, timeslot: 1, contact: 0, rxGroup: 0, aprs: 0, wide: true,
             rxOnly: false, p25Trunk: false, zoneSkip: false, allSkip: false, vox: false, squelch: 0, beep: true, eco: true,
-            forceDmo: false, dmrId: 0, step: 12500, taTx1: 0, taTx2: 0, latitude: null, longitude: null,
+            forceDmo: false, dmrId: 0, step: 12500, nxdnScramblerKey: 0, nxdnScramblerKeyId: 1,
+            taTx1: 0, taTx2: 0, latitude: null, longitude: null,
             useLocation: false, raw: null,
         };
     }
