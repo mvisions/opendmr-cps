@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import {RadioSettings, SETTINGS, canWriteP25Squelch, preserveP25Squelch, supportsP25ScanSpeed} from '../../../js/codeplug/settings.js';
+
+const image = new Uint8Array(0x7000);
+const settings = new RadioSettings(image);
+assert.equal(settings.get('p25Squelch'), 7);
+image[SETTINGS + 39] = 0x07;
+for (const value of [1, 7, 21]) {
+    settings.set('p25Squelch', value);
+    assert.equal(settings.get('p25Squelch'), value);
+    assert.equal(image[SETTINGS + 39] & 0x07, 0x07);
+}
+assert.equal(settings.p25SquelchDirty, true);
+assert.equal(settings.get('p25ScanSpeed'), null);
+for (const value of [0, 1, 2, 3]) {
+    settings.set('p25ScanSpeed', value);
+    assert.equal(settings.get('p25ScanSpeed'), value);
+}
+assert.throws(() => settings.set('p25ScanSpeed', 4), RangeError);
+assert.equal(settings.p25ScanSpeedDirty, true);
+image[SETTINGS + 39] = 0xFF;
+assert.equal(settings.get('p25Squelch'), 7);
+
+const target = image.slice();
+const radio = image.slice();
+target[SETTINGS + 39] = 0x03;
+radio[SETTINGS + 39] = 0xA8;
+preserveP25Squelch(target, radio);
+assert.equal(target[SETTINGS + 39], 0xAB);
+
+const info = {radioType: 11, git: '40debb0', build: '20261204000000'};
+const link = {};
+const codeplug = {};
+const source = {link, codeplug, info, image: radio.slice()};
+assert.equal(canWriteP25Squelch(source, link, codeplug, info, radio), true);
+assert.equal(canWriteP25Squelch(null, link, codeplug, info, radio), false);
+assert.equal(canWriteP25Squelch(source, {}, codeplug, info, radio), false);
+assert.equal(canWriteP25Squelch(source, link, {}, info, radio), false);
+assert.equal(canWriteP25Squelch(source, link, codeplug, {...info, git: 'unknown'}, radio), false);
+assert.equal(canWriteP25Squelch(source, link, codeplug, {...info, build: 'different'}, radio), false);
+radio[SETTINGS + 39] ^= 0x08;
+assert.equal(canWriteP25Squelch(source, link, codeplug, info, radio), false);
+assert.equal(supportsP25ScanSpeed(info), false);
+assert.equal(supportsP25ScanSpeed({...info, git: '14f8c1d'}), true);
+console.log('P25 squelch settings and compatibility checks passed');

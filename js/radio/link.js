@@ -15,6 +15,7 @@
 //   'D' 'S' divisor(2 BE)                    -> 'D' 'S' 1: the radio's UART at 84 MHz / 16 / divisor; 'D' 'Y' at
 //                                               it confirms, or it goes back to 115200 after 2 s, and after 5 s
 //                                               without a request
+//   'D' 'J' 'P25!' value ID(8)               -> 'D' 'J' success speed 'P25!' ID(8); value 255 reads, 0..3 write
 
 import {SECTOR, IGNORED_SECTORS} from '../codeplug/layout.js';
 import {crc32} from '../codeplug/oddb.js';
@@ -225,6 +226,27 @@ export class RadioLink {
             build: text(24, 40),
             flashId: d[40] | (d[41] << 8) | (d[42] << 16),
         };
+    }
+
+    async p25ScanSpeed(speed = 0xFF, id = new Uint8Array(8)) {
+        if (!Number.isInteger(speed) || !((speed >= 0 && speed <= 3) || speed === 0xFF) ||
+            !(id instanceof Uint8Array) || id.length !== 8 ||
+            (speed !== 0xFF && (id.every((v) => v === 0) || id.every((v) => v === 0xFF)))) {
+            throw new Error('Invalid P25 scan request');
+        }
+        await this.send([0x44, 0x4A, 0x50, 0x32, 0x35, 0x21, speed, ...id]);
+        const reply = await this.receive(16);
+        if (reply[0] !== 0x44 || reply[1] !== 0x4A ||
+            reply[4] !== 0x50 || reply[5] !== 0x32 || reply[6] !== 0x35 || reply[7] !== 0x21 ||
+            reply[2] !== 1 || reply[3] > 3 || (speed !== 0xFF && reply[3] !== speed)) {
+            throw new Error('P25 scan setting refused or not verified');
+        }
+        const receivedId = reply.slice(8, 16);
+        if (receivedId.every((v) => v === 0) || receivedId.every((v) => v === 0xFF) ||
+            (speed !== 0xFF && !receivedId.every((v, i) => v === id[i]))) {
+            throw new Error('P25 scan setting: radio identity mismatch');
+        }
+        return {speed: reply[3], id: receivedId};
     }
 
     // Window bytes [start, end) into img; progress(done, total)

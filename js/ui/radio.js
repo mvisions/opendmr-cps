@@ -3,7 +3,7 @@
 import {Codeplug, CustomDataDamaged} from '../codeplug/codeplug.js';
 import * as L from '../codeplug/layout.js';
 import * as ODDB from '../codeplug/oddb.js';
-import {DTMF_DURATIONS_SIZE, SETTINGS, SETTINGS_SIZE} from '../codeplug/settings.js';
+import {DTMF_DURATIONS_SIZE, SETTINGS, SETTINGS_SIZE, canWriteP25Squelch, preserveP25Squelch, supportsP25ScanSpeed} from '../codeplug/settings.js';
 import * as SMS from '../codeplug/sms.js';
 import {validateCodeplug, validationLines} from '../codeplug/validate.js';
 import {t} from '../i18n.js';
@@ -170,16 +170,34 @@ async function radioNow() {
     return img;
 }
 
+function sameRadioId(a, b) {
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
 export async function readRadio() {
     status(t('reading'));
+    app.settingsSource = null;
     try {
         await app.link.saveSettings();
         await fixedSpeedUp();
+        const initialInfo = await app.link.radioInfo();
+        const initialScan = supportsP25ScanSpeed(initialInfo) ? await app.link.p25ScanSpeed() : null;
         const img = await readImage(); // packed: about a second, no speed change needed
+        const info = await app.link.radioInfo();
+        if (info.git !== initialInfo.git || info.build !== initialInfo.build || info.radioType !== initialInfo.radioType) {
+            throw new Error(t('p25ReadAgain'));
+        }
+        const scan = supportsP25ScanSpeed(info) ? await app.link.p25ScanSpeed() : null;
+        if (scan && (!initialScan || !sameRadioId(scan.id, initialScan.id) || scan.speed !== initialScan.speed)) {
+            throw new Error(t('p25ReadAgain'));
+        }
         await app.link.speedDown();
         await app.link.closeScreen();
         app.radioImage = Uint8Array.from(img);
         app.codeplug = new Codeplug(img);
+        app.codeplug.settings.p25ScanSpeed = scan?.speed ?? null;
+        app.radio = info;
+        app.settingsSource = {link: app.link, codeplug: app.codeplug, info, scan, image: Uint8Array.from(img)};
         app.selectedChannel = null;
         status(t('readDone'));
         // the radio cannot fetch orbits: tell when the ones in it are getting old
@@ -261,6 +279,28 @@ export async function writeRadio() {
         for (const [a, b] of ranges) {
             target.set(cp.img.subarray(a, b), a);
         }
+        if (cp.settings.p25SquelchDirty || cp.settings.p25ScanSpeedDirty) {
+            const source = app.settingsSource;
+            const info = await app.link.radioInfo();
+            if (cp.settings.p25SquelchDirty && !canWriteP25Squelch(source, app.link, cp, info, onRadio)) {
+                throw new Error(t('p25SquelchRequiresFirmware'));
+            }
+            if (cp.settings.p25ScanSpeedDirty &&
+                (!source || source.link !== app.link || source.codeplug !== cp || !source.scan ||
+                 !supportsP25ScanSpeed(info) || !supportsP25ScanSpeed(source.info) || info.build !== source.info.build)) {
+                throw new Error(t('p25ScanRequiresFirmware'));
+            }
+            if (source?.scan) {
+                const current = await app.link.p25ScanSpeed();
+                if (!sameRadioId(current.id, source.scan.id) ||
+                    (cp.settings.p25ScanSpeedDirty && current.speed !== source.scan.speed)) {
+                    throw new Error(t('p25ReadAgain'));
+                }
+            }
+        }
+        if (!cp.settings.p25SquelchDirty) {
+            preserveP25Squelch(target, onRadio);
+        }
         if (!applyCustomBlocks(cp, target)) {
             await app.link.speedDown();
             await app.link.closeScreen();
@@ -299,8 +339,9 @@ export async function writeRadio() {
         const custom = (s) => (s * L.SECTOR >= L.CUSTOM_DATA) && (s * L.SECTOR < L.CUSTOM_DATA_END);
         sectors.sort((a, b) => ((custom(a) && custom(b)) ? b - a : a - b));
         app.radioImage = onRadio;
-        if (sectors.length === 0) {
+        if (sectors.length === 0 && !cp.settings.p25ScanSpeedDirty) {
             sent();
+            cp.settings.p25SquelchDirty = false;
             await app.link.speedDown();
             await app.link.closeScreen();
             status(t('nothingToWrite'));
@@ -312,7 +353,23 @@ export async function writeRadio() {
             await app.link.writeSector(sectors[i], target.subarray(a, a + L.SECTOR));
             progress(i + 1, sectors.length);
         }
-        app.radioImage = target; // what the radio has now
+        if (cp.settings.p25ScanSpeedDirty) {
+            try {
+                app.settingsSource.scan = await app.link.p25ScanSpeed(cp.settings.p25ScanSpeed, app.settingsSource.scan.id);
+                cp.settings.p25ScanSpeedDirty = false;
+                app.radioImage = null; // the protected block changed after the sector writes
+            } catch (e) {
+                app.radioImage = null;
+                app.settingsSource = null;
+                throw new Error(t('p25ScanWriteIncomplete') + ': ' + e.message);
+            }
+        } else {
+            app.radioImage = target; // what the radio has now
+        }
+        cp.settings.p25SquelchDirty = false;
+        if (app.settingsSource?.codeplug === cp && app.settingsSource.link === app.link) {
+            app.settingsSource.image = Uint8Array.from(target);
+        }
         app.codeplug.smsDeletes = [];
         sent();
         await app.link.speedDown();

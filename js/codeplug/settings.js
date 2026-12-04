@@ -46,6 +46,9 @@ export const GROUPS = [
         {id: 'filterTime', en: 'Filter time', zh: '过滤时间', es: 'Tiempo de filtro', o: 87, s: 1, n: [2, 90], f: (v) => `${v}s`},
         {id: 'scanDelay', en: 'Scan delay', zh: '扫描延时', es: 'Retardo de escaneo', o: 81, s: 1, n: [1, 30], f: (v) => `${v}s`},
         {id: 'scanDwell', en: 'Scan dwell', zh: '扫描驻留', es: 'Pausa de escaneo', o: 84, s: 1, n: [0, 15], f: (v) => `${30 + (v * 30)}ms`},
+        {id: 'p25ScanSpeed', en: 'P25 scan speed', zh: 'P25扫描速度', es: 'Velocidad de escaneo P25',
+            c: [[0, 'Global', '全局', 'Global'], [1, '250 ms', '250 毫秒', '250 ms'],
+                [2, '500 ms', '500 毫秒', '500 ms'], [3, '1 s', '1 秒', '1 s']]},
         {id: 'scanMode', en: 'Scan mode', zh: '扫描方式', es: 'Modo de escaneo', o: 80, s: 1, c: [[0, 'Hold', '保持', 'Mantener'], [1, 'Pause', '暂停', 'Pausar'], [2, 'Stop', '停止', 'Detener']]},
         {id: 'scanOnBoot', en: 'Scan on boot', zh: '开机扫描', es: 'Scan al inicio', o: 36, s: 4, b: [7, 1], c: ONOFF},
         {id: 'bootScreen', en: 'Boot screen', zh: '开机画面', es: 'Pantalla de inicio', o: 36, s: 4, b: [2, 1], c: ONOFF},
@@ -53,6 +56,8 @@ export const GROUPS = [
         {id: 'sqlVhf', en: 'VHF squelch', zh: 'VHF静噪', es: 'Squelch VHF', o: 98, s: 1, n: [1, 21], f: (v) => `${(v - 1) * 5}%`},
         {id: 'sql220', en: '220 squelch', zh: '220静噪', es: 'Squelch 220', o: 99, s: 1, n: [1, 21], f: (v) => `${(v - 1) * 5}%`},
         {id: 'sqlUhf', en: 'UHF squelch', zh: 'UHF静噪', es: 'Squelch UHF', o: 100, s: 1, n: [1, 21], f: (v) => `${(v - 1) * 5}%`},
+        {id: 'p25Squelch', en: 'P25 squelch', zh: 'P25静噪', es: 'Squelch P25', o: 36, s: 4, b: [27, 31], n: [1, 21],
+            f: (v) => `${(v - 1) * 5}%`, read: (v) => ((v < 1 || v > 21) ? 7 : v)},
         {id: 'pttLatch', en: 'PTT latch', zh: 'PTT锁定', es: 'Bloqueo PTT', o: 36, s: 4, b: [1, 1], c: ONOFF},
         {id: 'privateCalls', en: 'Allow private calls', zh: '允许个呼', es: 'Permitir llamadas privadas', o: 90, s: 1, c: [[0, 'Off', '关', 'Desactivado'], [1, 'On', '开', 'Activado'], [2, 'PTT', 'PTT', 'PTT']]},
         {id: 'txPower', en: 'Default power', zh: '默认功率', es: 'Potencia predeterminada', o: 66, s: 1, // the channels and VFOs set to Radio
@@ -132,10 +137,36 @@ export const GROUPS = [
 
 const BY_ID = new Map(GROUPS.flatMap((g) => g.items).map((i) => [i.id, i]));
 
+export function supportsP25Squelch(radio) {
+    return radio?.radioType === 11 && ['40debb0', '14f8c1d'].includes(radio.git);
+}
+
+export function supportsP25ScanSpeed(radio) {
+    return radio?.radioType === 11 && radio.git === '14f8c1d';
+}
+
+export function p25SquelchChanged(before, after) {
+    return ((before[SETTINGS + 39] ^ after[SETTINGS + 39]) & 0xF8) !== 0;
+}
+
+export function preserveP25Squelch(target, radio) {
+    const at = SETTINGS + 39;
+    target[at] = (target[at] & 0x07) | (radio[at] & 0xF8);
+}
+
+export function canWriteP25Squelch(source, link, codeplug, info, radio) {
+    return !!source && source.link === link && source.codeplug === codeplug &&
+        supportsP25Squelch(source.info) && supportsP25Squelch(info) &&
+        info.build === source.info.build && !p25SquelchChanged(source.image, radio);
+}
+
 export class RadioSettings {
     constructor(img) {
         this.img = img;
         this.dirty = false;
+        this.p25SquelchDirty = false;
+        this.p25ScanSpeed = null;
+        this.p25ScanSpeedDirty = false;
         this.dtmfDirty = false; // the DTMF timing (written on its own: not in the settings)
         this.languageDirty = false;
         const item = BY_ID.get('language');
@@ -166,6 +197,9 @@ export class RadioSettings {
     }
 
     get(id) {
+        if (id === 'p25ScanSpeed') {
+            return this.p25ScanSpeed;
+        }
         if (id === 'language') {
             return this.language;
         }
@@ -180,6 +214,18 @@ export class RadioSettings {
     }
 
     set(id, value) {
+        if (id === 'p25ScanSpeed') {
+            const speed = Number(value);
+            if (!Number.isInteger(speed) || speed < 0 || speed > 3) {
+                throw new RangeError('Invalid P25 scan speed');
+            }
+            this.p25ScanSpeed = speed;
+            this.p25ScanSpeedDirty = true;
+            return;
+        }
+        if (id === 'p25Squelch') {
+            this.p25SquelchDirty = true;
+        }
         if (id === 'language') {
             const v = String(value);
             this.language = v;
