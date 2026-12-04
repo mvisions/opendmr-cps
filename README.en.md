@@ -8,6 +8,7 @@ Current version **13.11** ([changelog](CHANGELOG.md)).
 ## Features
 
 - Channels (FM / DMR / P25 / NXDN / M17 / YSF / AM / USB / LSB; the NAC of P25, the RAN of NXDN, the CAN of M17, the DG-ID of YSF), zones, contacts, TG lists, APRS configurations, VFO A / B, callsign and DMR ID
+- OpenDMR 0.10.7's NXDN Type-1 descrambling is receive-only; NXDN transmissions are not scrambled.
 - The radio's menu settings (general, radio, display, sound, APRS); power 50 mW – 10 W, each channel and VFO its own
 - APRS: the configurations, the symbol picked from a list of the 94 characters
 - Amateur satellites: tick one to put it in the radio; orbits fetched by themselves (AMSAT / CelesTrak)
@@ -16,7 +17,8 @@ Current version **13.11** ([changelog](CHANGELOG.md)).
   what changed is written)
 - Names written in GB2312, so Chinese names show on the radio
 - Reads and writes the radio over the programming cable; a write changes only what was edited, the radio's other
-  settings stay as they are
+  settings stay as they are. Each written codeplug sector is checked by CRC or read back; if verification fails,
+  data may already have been written and the radio must be read again.
 - CSV import / export in the OpenGD77 CPS's format (channels, zones, contacts, TG lists, APRS): OpenGD77's CSV files
   import as they are, a channel list from another CPS edited into this format too ([how](docs/csv.en.md))
 - Radio themes: your own colours, the built-in ones recoloured or hidden, previewed on the radio's own screens

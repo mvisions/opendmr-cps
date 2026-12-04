@@ -348,10 +348,28 @@ export async function writeRadio() {
             return;
         }
         status(t('writing'));
-        for (let i = 0; i < sectors.length; i++) {
-            const a = sectors[i] * L.SECTOR;
-            await app.link.writeSector(sectors[i], target.subarray(a, a + L.SECTOR));
-            progress(i + 1, sectors.length);
+        try {
+            let verifyImage = null;
+            for (let i = 0; i < sectors.length; i++) {
+                const a = sectors[i] * L.SECTOR;
+                const data = target.subarray(a, a + L.SECTOR);
+                await app.link.writeSector(sectors[i], data);
+                const actual = await app.link.sectorCrc(a);
+                if (actual === null) {
+                    verifyImage ??= new Uint8Array(L.IMAGE_SIZE);
+                    await app.link.readRegion(verifyImage, a, a + L.SECTOR);
+                    if (data.some((v, j) => v !== verifyImage[a + j])) {
+                        throw new Error(`sector 0x${a.toString(16)}`);
+                    }
+                } else if (actual !== ODDB.crc32(data)) {
+                    throw new Error(`sector 0x${a.toString(16)}`);
+                }
+                progress(i + 1, sectors.length);
+            }
+        } catch (e) {
+            app.radioImage = null;
+            app.settingsSource = null;
+            throw new Error(t('writeVerifyIncomplete') + ': ' + e.message);
         }
         if (cp.settings.p25ScanSpeedDirty) {
             try {

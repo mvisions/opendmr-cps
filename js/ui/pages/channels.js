@@ -77,6 +77,7 @@ function channelEditor(ch, opts) {
                     ch.squelch, (v) => set('squelch')(+v))),
             )) : el('div', {class: 'section'}, el('h4', {}, t(p25 ? 'secP25' : nxdn ? 'secNxdn' : m17 ? 'secM17' :
                 ysf ? 'secYsf' : 'secDmr')),
+                nxdnScramble ? el('p', {class: 'id-hint'}, t('nxdnScrambleRxOnly')) : null,
                 el('div', {class: 'fields'},
                 m17 ? field(t('can'), select([...Array(M17_CAN_MAX + 1).keys()].map((i) => [i, i]), ch.can,
                     (v) => set('can')(+v)), {help: 'helpCan'}) : null,

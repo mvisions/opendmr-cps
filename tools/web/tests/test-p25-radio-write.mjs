@@ -26,12 +26,14 @@ const {app} = await import('../../../js/ui/state.js');
 const {readRadio, writeRadio} = await import('../../../js/ui/radio.js');
 const L = await import('../../../js/codeplug/layout.js');
 const {RadioSettings} = await import('../../../js/codeplug/settings.js');
+const {crc32} = await import('../../../js/codeplug/oddb.js');
 
 const id = Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8]);
 const info = {radioType: 11, git: '14f8c1d', build: '20261204000000'};
 
 async function run({changedSector = false, changedId = false, changedSpeed = false,
-    failScan = false, imported = false, oldFirmware = false} = {}) {
+    failScan = false, failSectorVerify = false, noCrc = false, corruptWrite = false,
+    imported = false, oldFirmware = false} = {}) {
     const image = new Uint8Array(L.IMAGE_SIZE);
     const cp = {
         img: image.slice(), settings: new RadioSettings(image.slice()), channelsPerZone: 16,
@@ -50,7 +52,12 @@ async function run({changedSector = false, changedId = false, changedSpeed = fal
         closeScreen: async () => {},
         readRegion: async (target, start, end) => target.set(image.subarray(start, end), start),
         radioInfo: async () => oldFirmware ? {...info, git: '40debb0'} : info,
-        writeSector: async () => { calls.push('sector'); },
+        writeSector: async (sector, data) => {
+            calls.push('sector');
+            image.set(data, sector * L.SECTOR);
+            if (corruptWrite) image[sector * L.SECTOR] ^= 1;
+        },
+        sectorCrc: async (address) => noCrc ? null : failSectorVerify ? 0 : crc32(image.subarray(address, address + L.SECTOR)),
         p25ScanSpeed: async (speed) => {
             calls.push(speed === undefined ? 'read' : 'write');
             if (speed !== undefined && failScan) throw new Error('injected failure');
@@ -73,6 +80,8 @@ assert.equal(result.cp.settings.p25ScanSpeedDirty, false);
 assert.equal(result.cached, null);
 result = await run({changedSector: true});
 assert.deepEqual(result.calls, ['read', 'sector', 'write', 'restart']);
+result = await run({changedSector: true, noCrc: true});
+assert.deepEqual(result.calls, ['read', 'sector', 'write', 'restart']);
 for (const options of [{changedId: true}, {changedSpeed: true}, {imported: true}, {oldFirmware: true}]) {
     result = await run(options);
     assert(!result.calls.includes('sector') && !result.calls.includes('write') && !result.calls.includes('restart'));
@@ -84,6 +93,15 @@ assert.equal(result.source, null);
 assert.equal(result.cached, null);
 assert.equal(result.cp.settings.p25ScanSpeedDirty, true);
 assert.match(elements.get('toast').textContent, /injected failure/);
+result = await run({changedSector: true, failSectorVerify: true});
+assert.deepEqual(result.calls, ['read', 'sector']);
+assert.equal(result.source, null);
+assert.equal(result.cached, null);
+assert.equal(result.cp.settings.p25ScanSpeedDirty, true);
+result = await run({changedSector: true, noCrc: true, corruptWrite: true});
+assert.deepEqual(result.calls, ['read', 'sector']);
+assert.equal(result.source, null);
+assert.equal(result.cached, null);
 
 for (const changed of [false, true]) {
     let reads = 0;

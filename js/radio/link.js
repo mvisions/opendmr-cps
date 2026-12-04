@@ -213,6 +213,9 @@ export class RadioLink {
             throw new Error('bad reply');
         }
         const got = (head[1] << 8) | head[2];
+        if (area !== AREA_RADIO_INFO && got !== length) {
+            throw new Error('bad reply length');
+        }
         return this.receive(got, false);
     }
 
@@ -278,15 +281,24 @@ export class RadioLink {
         }
         const out = new Uint8Array(length);
         let o = 0;
-        for (let i = 0; (i < packed.length) && (o < length);) {
+        let i = 0;
+        while (i < packed.length) {
             const c = packed[i++];
             if (c < 0x80) {
-                out.set(packed.subarray(i, i + c + 1), o);
-                o += c + 1;
-                i += c + 1;
+                const count = c + 1;
+                if (i + count > packed.length || o + count > length) {
+                    throw new Error('bad packed data');
+                }
+                out.set(packed.subarray(i, i + count), o);
+                o += count;
+                i += count;
             } else {
-                out.fill(packed[i++], o, o + c - 0x80 + 3);
-                o += c - 0x80 + 3;
+                const count = c - 0x80 + 3;
+                if (i >= packed.length || o + count > length) {
+                    throw new Error('bad packed data');
+                }
+                out.fill(packed[i++], o, o + count);
+                o += count;
             }
         }
         if (o !== length) {
