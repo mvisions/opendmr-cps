@@ -138,11 +138,11 @@ export const GROUPS = [
 const BY_ID = new Map(GROUPS.flatMap((g) => g.items).map((i) => [i.id, i]));
 
 export function supportsP25Squelch(radio) {
-    return radio?.radioType === 11 && ['40debb0', '14f8c1d'].includes(radio.git);
+    return radio?.radioType === 11 && ['40debb0', '14f8c1d', '9813435'].includes(radio.git);
 }
 
 export function supportsP25ScanSpeed(radio) {
-    return radio?.radioType === 11 && radio.git === '14f8c1d';
+    return radio?.radioType === 11 && ['14f8c1d', '9813435'].includes(radio.git);
 }
 
 export function p25SquelchChanged(before, after) {
