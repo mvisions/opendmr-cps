@@ -9,6 +9,7 @@ export const app = {
     codeplug: new Codeplug(),
     link: null,
     radioImage: null, // the image as last read from the radio (or written to it): sectors with its CRC need no read
+    settingsSource: null, // the connected link and codeplug from the last successful radio read
     tab: 'channels',
     selectedChannel: null, // the channel being edited
     selectedVfo: 0,
@@ -80,6 +81,7 @@ export function setConnected(on) {
     fitTopbar(); // Disconnect is longer than Connect
     if (!on) {
         app.radio = null;
+        app.settingsSource = null;
         app.rxLog = null;
         app.radioLangs = null;
         showRadio();

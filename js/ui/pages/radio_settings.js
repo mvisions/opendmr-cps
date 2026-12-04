@@ -1,11 +1,11 @@
 // The radio settings page: the radio's own menus
 
 import {POWER_LEVELS} from '../../codeplug/codeplug.js';
-import {GROUPS} from '../../codeplug/settings.js';
+import {GROUPS, supportsP25ScanSpeed, supportsP25Squelch} from '../../codeplug/settings.js';
 import {localText, t} from '../../i18n.js';
 import {button, el, intRange, pageHead, select, toast, valueInput} from '../dom.js';
 import {languageChoices} from './languages.js';
-import {app, render} from '../state.js';
+import {app, online, render} from '../state.js';
 
 /* ---- the radio's own settings (its menus) ---- */
 
@@ -30,6 +30,15 @@ export function viewRadioSettings(main) {
 
     function control(item) {
         const value = s.get(item.id);
+        if (item.id === 'p25Squelch' && (!online() || !supportsP25Squelch(app.radio) ||
+            app.settingsSource?.link !== app.link || app.settingsSource?.codeplug !== app.codeplug)) {
+            return el('span', {class: 'na-text'}, t('p25SquelchRequiresFirmware'));
+        }
+        if (item.id === 'p25ScanSpeed' && (!online() || !supportsP25ScanSpeed(app.radio) ||
+            app.settingsSource?.link !== app.link || app.settingsSource?.codeplug !== app.codeplug ||
+            !app.settingsSource.scan)) {
+            return el('span', {class: 'na-text'}, t('p25ScanRequiresFirmware'));
+        }
         if (item.language) { // a code: English or a language file in the radio (the Languages page)
             return select(languageChoices(value), value, (v) => change(item, v));
         }

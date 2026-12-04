@@ -1,8 +1,8 @@
 // The codeplug as CSV files, in the OpenGD77 CPS's format (its File > CSV export: Channels.csv, Zones.csv,
 // Contacts.csv, TG_Lists.csv, APRS.csv; the same headers and values), so its files import here as they are, and a list
 // from another CPS can be edited into them by hand or in a spreadsheet. What OpenDMR has more is in columns added at
-// the end of Channels.csv (NAC, Step, Force DMO, RAN, CAN, DG-ID, P25 Trunk, D-STAR Repeater) and in more Channel Type
-// values (AM, USB, LSB, P25, NXDN, M17, YSF, D-STAR).
+// the end of Channels.csv (NAC, Step, Force DMO, RAN, CAN, DG-ID, P25 Trunk, D-STAR Repeater, NXDN scrambler key
+// and key ID) and in more Channel Type values (AM, USB, LSB, P25, NXDN, NXDN Scramble, M17, YSF, D-STAR).
 // docs/csv.md describes the files.
 //
 // Import: the files given (any of them) are told apart by their header; columns are found by name (any case and
@@ -13,8 +13,8 @@
 //     zones and APRS configurations with a name the codeplug has replace that one, the others are added
 // With an error nothing is changed.
 
-import {MODES, POWER_LEVELS, STEPS_HZ, P25_NAC_DEFAULT, NXDN_RAN_DEFAULT, NXDN_RAN_MAX, M17_CAN_MAX, YSF_DGID_MAX,
-    TA_TX, CALL_TYPES, APRS_CONFIGS_MAX, newAprsConfig,
+import {MODES, NXDN_SCRAMBLE_MODE, POWER_LEVELS, STEPS_HZ, P25_NAC_DEFAULT, NXDN_RAN_DEFAULT, NXDN_RAN_MAX,
+    M17_CAN_MAX, YSF_DGID_MAX, isNxdnMode, TA_TX, CALL_TYPES, APRS_CONFIGS_MAX, newAprsConfig,
     toneFromCodeplug, toneToCodeplug, frequencyValid} from './codeplug.js';
 import * as L from './layout.js';
 import * as gb from '../gb2312.js';
@@ -134,7 +134,8 @@ const CHANNEL_HEADER = ['Channel Number', 'Channel Name', 'Channel Type', 'Rx Fr
     'Bandwidth (kHz)', 'Colour Code', 'Timeslot', 'Contact', 'TG List', 'DMR ID', 'TS1_TA_Tx', 'TS2_TA_Tx ID',
     'RX Tone', 'TX Tone', 'Squelch', 'Power', 'Rx Only', 'Zone Skip', 'All Skip', 'TOT', 'VOX', 'No Beep', 'No Eco',
     'APRS', 'Latitude', 'Longitude', 'Use Location',
-    'NAC', 'Step (kHz)', 'Force DMO', 'RAN', 'CAN', 'DG-ID', 'P25 Trunk', 'D-STAR Repeater']; // OpenDMR's
+    'NAC', 'Step (kHz)', 'Force DMO', 'RAN', 'CAN', 'DG-ID', 'P25 Trunk', 'D-STAR Repeater', 'NXDN Scrambler Key',
+    'NXDN Scrambler Key ID']; // OpenDMR's
 
 function squelchText(sql) {
     if (sql === 0) {
@@ -168,11 +169,13 @@ function channelRow(ch, cp) {
         degrees(ch.latitude), degrees(ch.longitude), yesNo(ch.useLocation),
         ch.mode === 'P25' ? ch.nac.toString(16).toUpperCase().padStart(3, '0') : '',
         String(ch.step / 1000), dmr ? yesNo(ch.forceDmo) : '',
-        ch.mode === 'NXDN' ? ch.ran : '',
+        isNxdnMode(ch.mode) ? ch.ran : '',
         ch.mode === 'M17' ? ch.can : '',
         ch.mode === 'YSF' ? ch.dgid : '',
         ch.mode === 'P25' ? yesNo(ch.p25Trunk) : '',
         ch.mode === 'D-STAR' ? yesNo(ch.dstarRepeater) : '',
+        ch.mode === NXDN_SCRAMBLE_MODE ? ch.nxdnScramblerKey : '',
+        ch.mode === NXDN_SCRAMBLE_MODE ? ch.nxdnScramblerKeyId : '',
     ];
 }
 
@@ -571,9 +574,10 @@ export function importCsv(cp, files, {replace = false, newChannel}) {
             ch.raw = old?.raw ? Uint8Array.from(old.raw) : null; // the bytes this editor does not know, kept
             ch.name = fitName(r.cell('Channel Name', 'Name'), ctx) || ('CH' + n);
             const type = r.cell('Channel Type', 'Mode').toUpperCase();
-            ch.mode = ({ANALOGUE: 'FM', ANALOG: 'FM', DIGITAL: 'DMR', '': 'FM'})[type] ?? MODES.find((m) => m === type);
+            ch.mode = ({ANALOGUE: 'FM', ANALOG: 'FM', DIGITAL: 'DMR', '': 'FM'})[type] ??
+                MODES.find((m) => m.toUpperCase() === type);
             if (!ch.mode) {
-                fail(`Channel Type "${r.cell('Channel Type')}" is not Analogue, Digital, AM, USB, LSB, P25, NXDN, M17, YSF or D-STAR`);
+                fail(`Channel Type "${r.cell('Channel Type')}" is not Analogue, Digital, AM, USB, LSB, P25, NXDN, NXDN Scramble, M17, YSF or D-STAR`);
             }
             const rx = r.cell('Rx Frequency');
             if (rx === '') {
@@ -647,6 +651,10 @@ export function importCsv(cp, files, {replace = false, newChannel}) {
             ch.forceDmo = bool(r.cell('Force DMO'));
             const ran = r.cell('RAN');
             ch.ran = ran === '' ? NXDN_RAN_DEFAULT : number(ran, 0, NXDN_RAN_MAX);
+            const scramblerKey = r.cell('NXDN Scrambler Key');
+            ch.nxdnScramblerKey = scramblerKey === '' ? 0 : number(scramblerKey, 0, 32767);
+            const scramblerKeyId = r.cell('NXDN Scrambler Key ID');
+            ch.nxdnScramblerKeyId = scramblerKeyId === '' ? 1 : number(scramblerKeyId, 1, 63);
             const can = r.cell('CAN');
             ch.can = can === '' ? 0 : number(can, 0, M17_CAN_MAX);
             const dgid = r.cell('DG-ID');

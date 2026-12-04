@@ -1,7 +1,7 @@
 // The channels and VFO pages, and the channel editor they share
 
-import {Codeplug, M17_CAN_MAX, MODES, NXDN_RAN_MAX, P25_NAC_ANY, POWER_LEVELS, STEPS_HZ, TA_TX, YSF_DGID_MAX,
-    toneChoices} from '../../codeplug/codeplug.js';
+import {Codeplug, M17_CAN_MAX, MODES, NXDN_RAN_MAX, NXDN_SCRAMBLE_MODE, P25_NAC_ANY, POWER_LEVELS, STEPS_HZ, TA_TX,
+    YSF_DGID_MAX, isNxdnMode, toneChoices} from '../../codeplug/codeplug.js';
 import {t} from '../../i18n.js';
 import {button, check, el, field, iconButton, intRange, mhz, nameInput, pageHead, parseMhz, searchBox, select,
     valueInput} from '../dom.js';
@@ -41,7 +41,8 @@ function channelEditor(ch, opts) {
 
     function draw() {
         const p25 = ch.mode === 'P25';
-        const nxdn = ch.mode === 'NXDN';
+        const nxdn = isNxdnMode(ch.mode);
+        const nxdnScramble = ch.mode === NXDN_SCRAMBLE_MODE;
         const m17 = ch.mode === 'M17';
         const ysf = ch.mode === 'YSF';
         const dstar = ch.mode === 'D-STAR';
@@ -77,12 +78,19 @@ function channelEditor(ch, opts) {
                     ch.squelch, (v) => set('squelch')(+v))),
             )) : el('div', {class: 'section'}, el('h4', {}, t(p25 ? 'secP25' : nxdn ? 'secNxdn' : m17 ? 'secM17' :
                 ysf ? 'secYsf' : dstar ? 'secDstar' : 'secDmr')),
+                nxdnScramble ? el('p', {class: 'id-hint'}, t('nxdnScrambleRxOnly')) : null,
                 el('div', {class: 'fields'},
                 m17 ? field(t('can'), select([...Array(M17_CAN_MAX + 1).keys()].map((i) => [i, i]), ch.can,
                     (v) => set('can')(+v)), {help: 'helpCan'}) : null,
                 m17 ? field(t('m17Dst'), el('span', {class: 'dim'}, t('m17DstAll')), {help: 'helpM17Dst'}) : null,
                 nxdn ? field(t('ran'), select([...Array(NXDN_RAN_MAX + 1).keys()].map((i) => [i, i === 0 ? `0 (${t('ranAny')})` : i]),
                     ch.ran, (v) => set('ran')(+v)), {help: 'helpRan'}) : null,
+                !nxdnScramble ? null : field(t('nxdnScramblerKey'),
+                    valueInput(ch.nxdnScramblerKey, set('nxdnScramblerKey'), intRange(0, 32767)),
+                    {help: 'helpNxdnScramblerKey'}),
+                !nxdnScramble ? null : field(t('nxdnScramblerKeyId'),
+                    valueInput(ch.nxdnScramblerKeyId, set('nxdnScramblerKeyId'), intRange(1, 63)),
+                    {help: 'helpNxdnScramblerKeyId'}),
                 ysf ? field(t('dgid'), valueInput(ch.dgid, set('dgid'), intRange(0, YSF_DGID_MAX)),
                     {help: 'helpDgid'}) : null,
                 dstar ? check(t('dstarViaRepeater'), ch.dstarRepeater, set('dstarRepeater'), 'helpDstarViaRepeater') : null,
@@ -228,7 +236,7 @@ export function viewChannels(main) {
         if (ch.mode === 'P25') {
             return 'NAC' + ch.nac.toString(16).toUpperCase().padStart(3, '0');
         }
-        if (ch.mode === 'NXDN') {
+        if (isNxdnMode(ch.mode)) {
             return 'RAN' + ch.ran;
         }
         if (ch.mode === 'M17') {
@@ -258,7 +266,8 @@ export function viewChannels(main) {
         el('td', {class: 'mono'}, mhz(ch.rx)),
         el('td', {class: 'mono dim'}, ch.tx === ch.rx ? '' : mhz(ch.tx)),
         el('td', {class: 'dim'}, summaryTone(ch)),
-        el('td', {class: 'dim'}, ['DMR', 'P25', 'NXDN'].includes(ch.mode) ? (contactName(ch.contact) || rxGroupName(ch.rxGroup)) : ''),
+        el('td', {class: 'dim'}, ['DMR', 'P25'].includes(ch.mode) || isNxdnMode(ch.mode)
+            ? (contactName(ch.contact) || rxGroupName(ch.rxGroup)) : ''),
         el('td', {class: 'dim'}, ch.power ? POWER_LEVELS[ch.power - 1] : ''),
         el('td', {},
             ch.rxOnly ? el('span', {class: 'tag'}, t('rxOnly')) : null,
