@@ -44,6 +44,7 @@ assert.equal(supportsP25ScanSpeed(info), false);
 assert.equal(supportsP25ScanSpeed({...info, git: '14f8c1d'}), true);
 assert.equal(supportsP25ScanSpeed({...info, git: '9813435'}), true);
 assert.equal(supportsP25ScanSpeed({...info, git: 'f7481b2'}), true);
+assert.equal(supportsP25ScanSpeed({...info, git: 'ec14321'}), true);
 assert.equal(supportsP25ScanSpeed({...info, radioType: 10, git: '9813435'}), false);
 const info107 = {...info, git: '9813435'};
 const source107 = {...source, info: info107, image: radio.slice()};
@@ -51,5 +52,8 @@ assert.equal(canWriteP25Squelch(source107, link, codeplug, info107, radio), true
 const info111 = {...info, git: 'f7481b2'};
 const source111 = {...source, info: info111, image: radio.slice()};
 assert.equal(canWriteP25Squelch(source111, link, codeplug, info111, radio), true);
+const info112 = {...info, git: 'ec14321'};
+const source112 = {...source, info: info112, image: radio.slice()};
+assert.equal(canWriteP25Squelch(source112, link, codeplug, info112, radio), true);
 assert.equal(canWriteP25Squelch(source111, link, codeplug, {...info111, radioType: 10}, radio), false);
 console.log('P25 squelch settings and compatibility checks passed');
