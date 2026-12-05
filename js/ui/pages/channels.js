@@ -1,6 +1,6 @@
 // The channels and VFO pages, and the channel editor they share
 
-import {Codeplug, M17_CAN_MAX, MODES, NXDN_RAN_MAX, NXDN_SCRAMBLE_MODE, P25_NAC_ANY, POWER_LEVELS, STEPS_HZ, TA_TX,
+import {Codeplug, M17_CAN_MAX, MODES, NXDN_AES128_MODE, NXDN_AES256_MODE, NXDN_RAN_MAX, NXDN_SCRAMBLE_MODE, P25_NAC_ANY, POWER_LEVELS, STEPS_HZ, TA_TX,
     YSF_DGID_MAX, isNxdnMode, toneChoices} from '../../codeplug/codeplug.js';
 import {t} from '../../i18n.js';
 import {button, check, el, field, iconButton, intRange, mhz, nameInput, pageHead, parseMhz, searchBox, select,
@@ -43,6 +43,8 @@ function channelEditor(ch, opts) {
         const p25 = ch.mode === 'P25';
         const nxdn = isNxdnMode(ch.mode);
         const nxdnScramble = ch.mode === NXDN_SCRAMBLE_MODE;
+        const nxdnAes = ch.mode === NXDN_AES128_MODE || ch.mode === NXDN_AES256_MODE;
+        const nxdnAesKeyChars = ch.mode === NXDN_AES128_MODE ? 32 : 64;
         const m17 = ch.mode === 'M17';
         const ysf = ch.mode === 'YSF';
         const dstar = ch.mode === 'D-STAR';
@@ -78,7 +80,8 @@ function channelEditor(ch, opts) {
                     ch.squelch, (v) => set('squelch')(+v))),
             )) : el('div', {class: 'section'}, el('h4', {}, t(p25 ? 'secP25' : nxdn ? 'secNxdn' : m17 ? 'secM17' :
                 ysf ? 'secYsf' : dstar ? 'secDstar' : 'secDmr')),
-                nxdnScramble ? el('p', {class: 'id-hint'}, t('nxdnScrambleRxOnly')) : null,
+                nxdnScramble ? el('p', {class: 'id-hint'}, t('nxdnScrambleRxOnly')) :
+                    nxdnAes ? el('p', {class: 'id-hint'}, t('nxdnAesExperimental')) : null,
                 el('div', {class: 'fields'},
                 m17 ? field(t('can'), select([...Array(M17_CAN_MAX + 1).keys()].map((i) => [i, i]), ch.can,
                     (v) => set('can')(+v)), {help: 'helpCan'}) : null,
@@ -91,6 +94,13 @@ function channelEditor(ch, opts) {
                 !nxdnScramble ? null : field(t('nxdnScramblerKeyId'),
                     valueInput(ch.nxdnScramblerKeyId, set('nxdnScramblerKeyId'), intRange(1, 63)),
                     {help: 'helpNxdnScramblerKeyId'}),
+                !nxdnAes ? null : field(t('nxdnAesKey'),
+                    valueInput(ch.nxdnAesKey, set('nxdnAesKey'),
+                        (s) => new RegExp(`^[0-9a-fA-F]{0,${nxdnAesKeyChars}}$`).test(s) ? s.toUpperCase() : null),
+                    {help: 'helpNxdnAesKey', wide: true}),
+                !nxdnAes ? null : field(t('nxdnAesKeyId'),
+                    valueInput(ch.nxdnAesKeyId, set('nxdnAesKeyId'), intRange(1, 63)),
+                    {help: 'helpNxdnAesKeyId'}),
                 ysf ? field(t('dgid'), valueInput(ch.dgid, set('dgid'), intRange(0, YSF_DGID_MAX)),
                     {help: 'helpDgid'}) : null,
                 dstar ? check(t('dstarViaRepeater'), ch.dstarRepeater, set('dstarRepeater'), 'helpDstarViaRepeater') : null,

@@ -45,7 +45,7 @@
 | --- | --- |
 | Channel Number | 1 – 1024（只在「替换」时用） |
 | Channel Name | 最多 16 字节（汉字算 2 个），GB2312 里没有的字显示成 ? |
-| Channel Type | `Analogue`（FM）、`Digital`（DMR）；OpenDMR 另有 `AM`、`USB`、`LSB`、`P25`、`NXDN`、`NXDN Scramble`、`M17`、`YSF`、`D-STAR` |
+| Channel Type | `Analogue`（FM）、`Digital`（DMR）；OpenDMR 另有 `AM`、`USB`、`LSB`、`P25`、`NXDN`、`NXDN Scramble`、`NXDN AES-128`、`NXDN AES-256`、`M17`、`YSF`、`D-STAR` |
 | Rx Frequency | MHz，如 `439.46250` |
 | Tx Frequency | MHz；空 = 和接收一样 |
 | Bandwidth (kHz) | `12.5` 或 `25`（模拟信道） |
@@ -75,6 +75,8 @@
 | D-STAR Repeater | **OpenDMR**：D-STAR 信道经中继 / 热点（Yes / No，空 = No：直通）；中继的呼号和模块在“常规”页的 D-STAR 里 |
 | NXDN Scrambler Key | **OpenDMR**：NXDN Type-1 语音扰码密钥，0 – 32767；0 表示关闭解扰 |
 | NXDN Scrambler Key ID | **OpenDMR**：NXDN 扰码密钥标识，1 – 63 |
+| NXDN AES Key | **OpenDMR**：十六进制 AES 密钥；AES-128 为 32 个字符，AES-256 为 64 个字符 |
+| NXDN AES Key ID | **OpenDMR**：NXDN AES 密钥标识，1 – 63 |
 
 `Yes / No` 的列也接受 `True / False`、`1 / 0`。
 

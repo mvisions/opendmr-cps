@@ -7,8 +7,9 @@ Current version **13.11** ([changelog](CHANGELOG.md)).
 
 ## Features
 
-- Channels (FM / DMR / P25 / NXDN / M17 / YSF / AM / USB / LSB; the NAC of P25, the RAN of NXDN, the CAN of M17, the DG-ID of YSF), zones, contacts, TG lists, APRS configurations, VFO A / B, callsign and DMR ID
+- Channels (FM / DMR / P25 / NXDN / NXDN Type-1 / experimental NXDN AES-128 and AES-256 / M17 / YSF / AM / USB / LSB; the NAC of P25, the RAN of NXDN, the CAN of M17, the DG-ID of YSF), zones, contacts, TG lists, APRS configurations, VFO A / B, callsign and DMR ID
 - OpenDMR 0.10.7's NXDN Type-1 descrambling is receive-only; NXDN transmissions are not scrambled.
+- NXDN AES-128/256 channel and key-table editing is experimental and does not imply interoperability with DMR ARC4/RC4 encryption.
 - The radio's menu settings (general, radio, display, sound, APRS); power 50 mW – 10 W, each channel and VFO its own
 - APRS: the configurations, the symbol picked from a list of the 94 characters
 - Amateur satellites: tick one to put it in the radio; orbits fetched by themselves (AMSAT / CelesTrak)

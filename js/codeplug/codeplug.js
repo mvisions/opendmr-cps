@@ -12,16 +12,24 @@ import * as TH from './themes.js';
 import * as BOOT from './boot_image.js';
 
 export const NXDN_SCRAMBLE_MODE = 'NXDN Scramble';
-export const MODES = ['FM', 'DMR', 'P25', 'NXDN', NXDN_SCRAMBLE_MODE, 'M17', 'YSF', 'D-STAR', 'AM', 'USB', 'LSB'];
-export const DIGITAL_MODES = ['DMR', 'P25', 'NXDN', NXDN_SCRAMBLE_MODE, 'M17', 'YSF', 'D-STAR'];
-export const isNxdnMode = (mode) => mode === 'NXDN' || mode === NXDN_SCRAMBLE_MODE;
+export const NXDN_AES128_MODE = 'NXDN AES-128';
+export const NXDN_AES256_MODE = 'NXDN AES-256';
+export const MODES = ['FM', 'DMR', 'P25', 'NXDN', NXDN_SCRAMBLE_MODE, NXDN_AES128_MODE, NXDN_AES256_MODE, 'M17', 'YSF', 'D-STAR', 'AM', 'USB', 'LSB'];
+export const DIGITAL_MODES = ['DMR', 'P25', 'NXDN', NXDN_SCRAMBLE_MODE, NXDN_AES128_MODE, NXDN_AES256_MODE, 'M17', 'YSF', 'D-STAR'];
+export const isNxdnMode = (mode) => mode === 'NXDN' || mode === NXDN_SCRAMBLE_MODE ||
+    mode === NXDN_AES128_MODE || mode === NXDN_AES256_MODE;
 const OPENDMR_MODE_TAG = 0xA0;       // codeplug.c: byte 37, 0xA1 AM, 0xA2 USB, 0xA3 LSB; 0xA4 P25, 0xA5 NXDN, 0xA6 M17, 0xA7 YSF, 0xA8 D-STAR (byte 24 digital)
 const OPENDMR_MODE_P25 = 0xA4;
 const OPENDMR_MODE_NXDN = 0xA5;
 const NXDN_SCRAMBLE_TAG = 0x40; // byte 42 (unused2), 01xxxxxx: NXDN Scramble and the key ID
 const NXDN_SCRAMBLE_TAG_MASK = 0xC0;
+const NXDN_AES128_TAG = 0x80; // byte 42, 10xxxxxx: NXDN AES-128 and the key ID
+const NXDN_AES256_TAG = 0xC0; // byte 42, 11xxxxxx: NXDN AES-256 and the key ID
 const NXDN_SCRAMBLER_KEY_MAX = 32767;
 const NXDN_SCRAMBLER_KEY_ID_MAX = 63;
+export const NXDN_AES_KEYS_BLOCK_TYPE = 0x4454000B;
+const NXDN_AES_KEY_RECORD_SIZE = 1 + 32;
+const NXDN_AES_KEYS_BLOCK_LENGTH = 1 + (64 * NXDN_AES_KEY_RECORD_SIZE);
 const OPENDMR_MODE_M17 = 0xA6;
 const OPENDMR_MODE_YSF = 0xA7;
 const OPENDMR_MODE_DSTAR = 0xA8;
@@ -155,6 +163,22 @@ function writeName(img, at, length, text) {
     const bytes = gb.encode(text, length);
     fill(img, at, length, 0xFF);
     img.set(bytes, at);
+}
+
+function hexKey(bytes, at, length) {
+    return [...bytes.subarray(at, at + length)].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+function parseHexKey(value, expectedLength) {
+    const text = String(value ?? '').trim();
+    if (!new RegExp(`^[0-9A-Fa-f]{${expectedLength * 2}}$`).test(text)) {
+        return null;
+    }
+    const bytes = new Uint8Array(expectedLength);
+    for (let i = 0; i < bytes.length; i++) {
+        bytes[i] = parseInt(text.slice(i * 2, i * 2 + 2), 16);
+    }
+    return bytes;
 }
 
 // Tones: '' none, '88.5' CTCSS, 'D023N' / 'D023I' DCS (codeplug.c css_from_codeplug, tones.h)
@@ -358,6 +382,12 @@ export class Codeplug {
         const nxdnBlock = this.findCustomBlock(NXDN_ID_BLOCK_TYPE);
         this.nxdnIdRead = (nxdnBlock && nxdnBlock.length === NXDN_ID_BLOCK_LENGTH && img[nxdnBlock.data] === 1) ?
             (img[nxdnBlock.data + 2] | (img[nxdnBlock.data + 3] << 8)) : 0;
+        const aesBlock = this.findCustomBlock(NXDN_AES_KEYS_BLOCK_TYPE);
+        this.nxdnAesKeys = new Uint8Array(64 * NXDN_AES_KEY_RECORD_SIZE);
+        if (aesBlock && aesBlock.length === NXDN_AES_KEYS_BLOCK_LENGTH && img[aesBlock.data] === 1) {
+            this.nxdnAesKeys.set(img.subarray(aesBlock.data + 1, aesBlock.data + NXDN_AES_KEYS_BLOCK_LENGTH));
+        }
+        this.nxdnAesKeysRead = this.nxdnAesKeys.slice();
         const dstarBlock = this.findCustomBlock(DSTAR_BLOCK_TYPE);
         this.dstar = readDstarSettings((dstarBlock && dstarBlock.length === DSTAR_BLOCK_LENGTH) ?
             img.subarray(dstarBlock.data, dstarBlock.data + DSTAR_BLOCK_LENGTH) : null);
@@ -471,8 +501,15 @@ export class Codeplug {
             const index = raw[37] ^ OPENDMR_MODE_TAG;
             mode = ['FM', 'AM', 'USB', 'LSB'][index] ?? 'FM';
         }
-        if (mode === 'NXDN' && (raw[42] & NXDN_SCRAMBLE_TAG_MASK) === NXDN_SCRAMBLE_TAG) {
+        const nxdnTag = raw[42] & NXDN_SCRAMBLE_TAG_MASK;
+        const nxdnKeyId = raw[42] & 0x3F;
+        const nxdnAesLength = nxdnKeyId ? this.nxdnAesKeys[(nxdnKeyId * NXDN_AES_KEY_RECORD_SIZE)] : 0;
+        if (mode === 'NXDN' && nxdnTag === NXDN_SCRAMBLE_TAG) {
             mode = NXDN_SCRAMBLE_MODE;
+        } else if (mode === 'NXDN' && nxdnTag === NXDN_AES128_TAG) {
+            mode = NXDN_AES128_MODE;
+        } else if (mode === 'NXDN' && nxdnTag === NXDN_AES256_TAG) {
+            mode = NXDN_AES256_MODE;
         }
         const optionalId = (raw[38] & FLAG1_OPTIONAL_DMR_ID) ? ((raw[39] << 16) | (raw[40] << 8) | raw[41]) : 0;
         return {
@@ -491,6 +528,9 @@ export class Codeplug {
             nxdnScramblerKey: u16(raw, 52) <= NXDN_SCRAMBLER_KEY_MAX ? u16(raw, 52) : 0,
             nxdnScramblerKeyId: ((raw[42] & NXDN_SCRAMBLE_TAG_MASK) === NXDN_SCRAMBLE_TAG &&
                 (raw[42] & 0x3F) !== 0) ? (raw[42] & 0x3F) : 1,
+            nxdnAesKeyId: nxdnKeyId || 1,
+            nxdnAesKey: (nxdnKeyId && (nxdnAesLength === 16 || nxdnAesLength === 32))
+                ? hexKey(this.nxdnAesKeys, (nxdnKeyId * NXDN_AES_KEY_RECORD_SIZE) + 1, nxdnAesLength) : '',
             can: (raw[44] <= M17_CAN_MAX) ? raw[44] : 0,
             dgid: (raw[42] === YSF_DGID_TAG && raw[44] <= YSF_DGID_MAX) ? raw[44] : 0,
             dstarRepeater: raw[42] === DSTAR_TAG && (raw[44] & 1) !== 0, // via the D-STAR settings' repeater
@@ -546,9 +586,14 @@ export class Codeplug {
                     ? Math.min(Math.max(ch.nxdnScramblerKey, 0), NXDN_SCRAMBLER_KEY_MAX) : 0;
                 raw[42] = NXDN_SCRAMBLE_TAG | keyId;
                 setU16(raw, 52, key);
+            } else if (ch.mode === NXDN_AES128_MODE || ch.mode === NXDN_AES256_MODE) {
+                const keyId = this.syncNxdnAesKey(ch);
+                const keyLength = ch.mode === NXDN_AES128_MODE ? 16 : 32;
+                raw[42] = (keyLength === 16 ? NXDN_AES128_TAG : NXDN_AES256_TAG) | keyId;
             } else {
                 raw[42] = 0;
             }
+
         } else if (ch.mode === 'M17') {
             raw[44] = Math.min(Math.max(ch.can ?? 0, 0), M17_CAN_MAX);
         } else if (ch.mode === 'YSF') {
@@ -594,6 +639,21 @@ export class Codeplug {
         ch.raw = raw;
     }
 
+    syncNxdnAesKey(ch) {
+        const keyId = Number.isInteger(ch.nxdnAesKeyId) ? Math.min(Math.max(ch.nxdnAesKeyId, 1), 63) : 1;
+        const keyLength = ch.mode === NXDN_AES128_MODE ? 16 : 32;
+        const key = parseHexKey(ch.nxdnAesKey, keyLength);
+        const keyAt = keyId * NXDN_AES_KEY_RECORD_SIZE;
+        if (key) {
+            this.nxdnAesKeys[keyAt] = keyLength;
+            this.nxdnAesKeys.fill(0, keyAt + 1, keyAt + NXDN_AES_KEY_RECORD_SIZE);
+            this.nxdnAesKeys.set(key, keyAt + 1);
+        } else if (this.nxdnAesKeys[keyAt] !== keyLength) {
+            throw new Error(`NXDN AES-${keyLength * 8} requires a ${keyLength * 2}-character hexadecimal key`);
+        }
+        return keyId;
+    }
+
     // A new channel's bytes as the OpenGD77 CPS leaves them: 0 but the name and the tones
     static newChannelBytes() {
         const raw = new Uint8Array(L.CHANNEL_SIZE);
@@ -611,7 +671,8 @@ export class Codeplug {
             number, name: 'CH' + number, mode: 'FM', rx: 145500000, tx: 145500000, rxTone: '', txTone: '',
             power: 0, tot: 0, colourCode: 1, nac: P25_NAC_DEFAULT, ran: NXDN_RAN_DEFAULT, can: 0, dgid: 0, dstarRepeater: false, timeslot: 1, contact: 0, rxGroup: 0, aprs: 0, wide: true,
             rxOnly: false, p25Trunk: false, zoneSkip: false, allSkip: false, vox: false, squelch: 0, beep: true, eco: true,
-            forceDmo: false, dmrId: 0, step: 12500, nxdnScramblerKey: 0, nxdnScramblerKeyId: 1,
+            forceDmo: false, dmrId: 0, step: 12500, nxdnScramblerKey: 0, nxdnScramblerKeyId: 1, nxdnAesKeyId: 1,
+            nxdnAesKey: '',
             taTx1: 0, taTx2: 0, latitude: null, longitude: null,
             useLocation: false, raw: null,
         };
@@ -778,6 +839,11 @@ export class Codeplug {
 
     // The custom data blocks store() is about to write: {type, length} (the same conditions as there)
     pendingCustomBlocks() {
+        for (const ch of [...this.channels, ...this.vfos]) {
+            if (ch.mode === NXDN_AES128_MODE || ch.mode === NXDN_AES256_MODE) {
+                this.syncNxdnAesKey(ch);
+            }
+        }
         const out = [];
         if (this.satellitesDirty) {
             out.push({type: SAT.BLOCK_TYPE, length: SAT.BLOCK_LENGTH});
@@ -794,6 +860,9 @@ export class Codeplug {
         if (this.general.nxdnId !== this.nxdnIdRead) {
             out.push({type: NXDN_ID_BLOCK_TYPE, length: NXDN_ID_BLOCK_LENGTH});
         }
+        if (!this.nxdnAesKeys.every((v, i) => v === this.nxdnAesKeysRead[i])) {
+            out.push({type: NXDN_AES_KEYS_BLOCK_TYPE, length: NXDN_AES_KEYS_BLOCK_LENGTH});
+        }
         if (JSON.stringify(this.dstar) !== this.dstarRead) {
             out.push({type: DSTAR_BLOCK_TYPE, length: DSTAR_BLOCK_LENGTH});
         }
@@ -808,7 +877,8 @@ export class Codeplug {
     store() {
         const img = this.img;
         const bad = this.customDataDamage();
-        if (bad >= 0 && this.pendingCustomBlocks().some(({type, length}) => !this.reusableBlock(type, length))) {
+        const pending = this.pendingCustomBlocks();
+        if (bad >= 0 && pending.some(({type, length}) => !this.reusableBlock(type, length))) {
             throw new CustomDataDamaged(bad);
         }
         if (this.satellitesDirty) {
@@ -837,6 +907,13 @@ export class Codeplug {
             const id = this.general.nxdnId;
             this.storeCustomBlock(NXDN_ID_BLOCK_TYPE, new Uint8Array([1, 0, id & 0xFF, (id >> 8) & 0xFF]), 'NXDN ID');
             this.nxdnIdRead = id;
+        }
+        if (!this.nxdnAesKeys.every((v, i) => v === this.nxdnAesKeysRead[i])) {
+            const block = new Uint8Array(NXDN_AES_KEYS_BLOCK_LENGTH);
+            block[0] = 1;
+            block.set(this.nxdnAesKeys, 1);
+            this.storeCustomBlock(NXDN_AES_KEYS_BLOCK_TYPE, block, 'NXDN AES keys');
+            this.nxdnAesKeysRead = this.nxdnAesKeys.slice();
         }
         if (JSON.stringify(this.dstar) !== this.dstarRead) { // no block made while nothing is changed
             this.storeCustomBlock(DSTAR_BLOCK_TYPE, writeDstarSettings(this.dstar), 'D-STAR settings');

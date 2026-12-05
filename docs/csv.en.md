@@ -50,7 +50,7 @@ The first 28 are the OpenGD77 ones; the following columns are OpenDMR's.
 | --- | --- |
 | Channel Number | 1 – 1024 (Replace only) |
 | Channel Name | 16 bytes at most (a Chinese character takes 2); characters without a GB2312 code show as ? |
-| Channel Type | `Analogue` (FM), `Digital` (DMR); OpenDMR also `AM`, `USB`, `LSB`, `P25`, `NXDN`, `NXDN Scramble`, `M17`, `YSF`, `D-STAR` |
+| Channel Type | `Analogue` (FM), `Digital` (DMR); OpenDMR also `AM`, `USB`, `LSB`, `P25`, `NXDN`, `NXDN Scramble`, `NXDN AES-128`, `NXDN AES-256`, `M17`, `YSF`, `D-STAR` |
 | Rx Frequency | MHz, `439.46250` |
 | Tx Frequency | MHz; empty: the Rx frequency |
 | Bandwidth (kHz) | `12.5` or `25` (analogue) |
@@ -80,6 +80,8 @@ The first 28 are the OpenGD77 ones; the following columns are OpenDMR's.
 | D-STAR Repeater | **OpenDMR**: a D-STAR channel goes via a repeater or hotspot (Yes / No, empty = No: simplex); the repeater's callsign and module are in D-STAR on the General page |
 | NXDN Scrambler Key | **OpenDMR**: the NXDN Type-1 voice scrambler key, 0 – 32767; 0 disables descrambling |
 | NXDN Scrambler Key ID | **OpenDMR**: the NXDN scrambler key identifier, 1 – 63 |
+| NXDN AES Key | **OpenDMR**: hexadecimal AES key; 32 characters for AES-128 or 64 for AES-256 |
+| NXDN AES Key ID | **OpenDMR**: the NXDN AES key identifier, 1 – 63 |
 
 `Yes / No` columns also take `True / False`, `1 / 0`.
 

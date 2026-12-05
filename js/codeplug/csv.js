@@ -2,7 +2,8 @@
 // Contacts.csv, TG_Lists.csv, APRS.csv; the same headers and values), so its files import here as they are, and a list
 // from another CPS can be edited into them by hand or in a spreadsheet. What OpenDMR has more is in columns added at
 // the end of Channels.csv (NAC, Step, Force DMO, RAN, CAN, DG-ID, P25 Trunk, D-STAR Repeater, NXDN scrambler key
-// and key ID) and in more Channel Type values (AM, USB, LSB, P25, NXDN, NXDN Scramble, M17, YSF, D-STAR).
+// key ID, NXDN AES-128/256 key and ID) and in more Channel Type values (AM, USB, LSB, P25, NXDN, NXDN Scramble,
+// NXDN AES-128/256, M17, YSF, D-STAR).
 // docs/csv.md describes the files.
 //
 // Import: the files given (any of them) are told apart by their header; columns are found by name (any case and
@@ -13,7 +14,7 @@
 //     zones and APRS configurations with a name the codeplug has replace that one, the others are added
 // With an error nothing is changed.
 
-import {MODES, NXDN_SCRAMBLE_MODE, POWER_LEVELS, STEPS_HZ, P25_NAC_DEFAULT, NXDN_RAN_DEFAULT, NXDN_RAN_MAX,
+import {MODES, NXDN_AES128_MODE, NXDN_AES256_MODE, NXDN_SCRAMBLE_MODE, POWER_LEVELS, STEPS_HZ, P25_NAC_DEFAULT, NXDN_RAN_DEFAULT, NXDN_RAN_MAX,
     M17_CAN_MAX, YSF_DGID_MAX, isNxdnMode, TA_TX, CALL_TYPES, APRS_CONFIGS_MAX, newAprsConfig,
     toneFromCodeplug, toneToCodeplug, frequencyValid} from './codeplug.js';
 import * as L from './layout.js';
@@ -135,7 +136,7 @@ const CHANNEL_HEADER = ['Channel Number', 'Channel Name', 'Channel Type', 'Rx Fr
     'RX Tone', 'TX Tone', 'Squelch', 'Power', 'Rx Only', 'Zone Skip', 'All Skip', 'TOT', 'VOX', 'No Beep', 'No Eco',
     'APRS', 'Latitude', 'Longitude', 'Use Location',
     'NAC', 'Step (kHz)', 'Force DMO', 'RAN', 'CAN', 'DG-ID', 'P25 Trunk', 'D-STAR Repeater', 'NXDN Scrambler Key',
-    'NXDN Scrambler Key ID']; // OpenDMR's
+    'NXDN Scrambler Key ID', 'NXDN AES Key', 'NXDN AES Key ID']; // OpenDMR's
 
 function squelchText(sql) {
     if (sql === 0) {
@@ -176,6 +177,8 @@ function channelRow(ch, cp) {
         ch.mode === 'D-STAR' ? yesNo(ch.dstarRepeater) : '',
         ch.mode === NXDN_SCRAMBLE_MODE ? ch.nxdnScramblerKey : '',
         ch.mode === NXDN_SCRAMBLE_MODE ? ch.nxdnScramblerKeyId : '',
+        (ch.mode === NXDN_AES128_MODE || ch.mode === NXDN_AES256_MODE) ? ch.nxdnAesKey : '',
+        (ch.mode === NXDN_AES128_MODE || ch.mode === NXDN_AES256_MODE) ? ch.nxdnAesKeyId : '',
     ];
 }
 
@@ -655,6 +658,12 @@ export function importCsv(cp, files, {replace = false, newChannel}) {
             ch.nxdnScramblerKey = scramblerKey === '' ? 0 : number(scramblerKey, 0, 32767);
             const scramblerKeyId = r.cell('NXDN Scrambler Key ID');
             ch.nxdnScramblerKeyId = scramblerKeyId === '' ? 1 : number(scramblerKeyId, 1, 63);
+            const aesKey = r.cell('NXDN AES Key');
+            const aesKeyLength = ch.mode === NXDN_AES128_MODE ? 32 : 64;
+            ch.nxdnAesKey = aesKey === '' ? '' : (new RegExp(`^[0-9a-f]{${aesKeyLength}}$`, 'i').test(aesKey)
+                ? aesKey.toUpperCase() : fail(`NXDN AES key must contain ${aesKeyLength} hexadecimal characters`));
+            const aesKeyId = r.cell('NXDN AES Key ID');
+            ch.nxdnAesKeyId = aesKeyId === '' ? 1 : number(aesKeyId, 1, 63);
             const can = r.cell('CAN');
             ch.can = can === '' ? 0 : number(can, 0, M17_CAN_MAX);
             const dgid = r.cell('DG-ID');

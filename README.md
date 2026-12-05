@@ -7,8 +7,9 @@
 
 ## 功能
 
-- 信道（FM / DMR / P25 / NXDN / M17 / YSF / AM / USB / LSB；P25 的 NAC，NXDN 的 RAN，M17 的 CAN，YSF 的 DG-ID）、区域、联系人、TG 列表、APRS 配置、VFO A / B、呼号和 DMR ID
+- 信道（FM / DMR / P25 / NXDN / NXDN Type-1 / 实验性 NXDN AES-128 和 AES-256 / M17 / YSF / AM / USB / LSB；P25 的 NAC，NXDN 的 RAN，M17 的 CAN，YSF 的 DG-ID）、区域、联系人、TG 列表、APRS 配置、VFO A / B、呼号和 DMR ID
 - OpenDMR 0.10.7 的 NXDN Type-1 解扰仅用于接收；NXDN 发射不加扰。
+- NXDN AES-128/256 信道与密钥表编辑为实验功能，不代表与 DMR ARC4/RC4 加密互通。
 - 电台菜单里的设置（通用、电台、显示、声音、APRS），功率 50 mW – 10 W，每个信道和 VFO 各自的功率
 - APRS：符号从 94 个字符的下拉列表里选
 - 业余卫星：勾选即加入电台，轨道自动下载（AMSAT / CelesTrak）
