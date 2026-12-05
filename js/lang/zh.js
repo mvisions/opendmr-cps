@@ -305,7 +305,7 @@ export const LANG = {
         helpNxdnScramblerKey: 'NXDN Type-1 语音扰码密钥（1 - 32767）；0 表示关闭解扰。',
         nxdnScramblerKeyId: 'NXDN 扰码密钥 ID',
         helpNxdnScramblerKeyId: 'NXDN 呼叫中的密钥标识（1 - 63），必须与发送方一致。',
-        nxdnAesExperimental: '0.11.3 仅支持设置密钥。即使选择 AES，按下 PTT 仍会明文发射。加密语音接收尚未完成。请仅使用测试密钥：码表和 CSV 中的密钥未加密。',
+        nxdnAesExperimental: '仅支持设置密钥。即使选择 AES，按下 PTT 仍会明文发射。加密语音接收尚未完成。请仅使用测试密钥：码表和 CSV 中的密钥未加密。',
         nxdnAesKey: 'NXDN AES 密钥',
         helpNxdnAesKey: 'AES-128：32 个十六进制字符；AES-256：64 个。保存在 codeplug 密钥表中。',
         nxdnAesKeyId: 'AES 密钥 ID',

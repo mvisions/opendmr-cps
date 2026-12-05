@@ -305,7 +305,7 @@ export const LANG = {
         helpNxdnScramblerKey: 'NXDN Type-1 voice scrambler key (1 - 32767); 0 disables descrambling.',
         nxdnScramblerKeyId: 'NXDN scrambler Key ID',
         helpNxdnScramblerKeyId: 'The 1 - 63 key identifier in the NXDN call; it must match the sender.',
-        nxdnAesExperimental: 'Key programming only in 0.11.3. PTT transmits in clear even with AES selected. Encrypted reception is incomplete. Use test keys only; the codeplug and CSV contain readable keys.',
+        nxdnAesExperimental: 'Key programming only. PTT transmits in clear even with AES selected. Encrypted reception is incomplete. Use test keys only; the codeplug and CSV contain readable keys.',
         nxdnAesKey: 'NXDN AES key',
         helpNxdnAesKey: 'AES-128: 32 hexadecimal characters. AES-256: 64. Stored in the codeplug key table.',
         nxdnAesKeyId: 'AES key ID',
