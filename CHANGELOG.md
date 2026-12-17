@@ -1,5 +1,24 @@
 # Changelog / 版本记录
 
+## 13.14 (2026-12-17) — pre-release for OpenDMR 0.13.13
+
+Goes with the OpenDMR 0.13.13 pre-release. 配合 OpenDMR 0.13.13 预发布版。
+
+- NXDN encryption: in addition to the Type-1 `NXDN Scramble` channel, the `NXDN AES-128` and `NXDN AES-256` channel
+  modes are back in this build. The 16 / 32-byte hexadecimal key and the 1 – 63 key ID are stored in the radio's NXDN
+  AES key table (custom block `0x4454000B`) and shown in `Channels.csv` (`NXDN AES Key`, `NXDN AES Key ID`). As in the
+  experimental branch, key programming is provided: the CPS warns that PTT still transmits in clear and that
+  encrypted reception is incomplete. Use test keys only.
+  NXDN 加密：除 Type-1 扰码信道外，本版本恢复 `NXDN AES-128` 和 `NXDN AES-256` 信道模式，密钥与密钥 ID 存入电台的
+  NXDN AES 密钥表，并在 CSV 中列出。与实验分支一样，这里只提供密钥写入，发射仍为明码，接收尚未完整，请只用测试密钥。
+- Scan priority flag: a `Priority` checkbox in the channel editor and a `Priority` column at the end of Channels.csv,
+  stored in byte 50 bit 0x04 (`CODEPLUG_FLAG3_PRIORITY`); zone and VFO scans check such channels between their regular
+  steps (OpenDMR #548). The firmware's other flag3 bits (including NXDN96, 0x02) are preserved.
+  扫描优先标志：信道编辑器的复选框和 CSV 末尾的 `Priority` 列，存在第 50 字节 0x04 位。
+- P25 trunking / NAC / squelch / scan speed, D-STAR channels, the per-channel NXDN scrambler and the four UI languages
+  from the upstream CPS are all included.
+  上游 CPS 的 P25 集群 / NAC / 静噪 / 扫描速度、D-STAR 信道、NXDN 扰码和四种界面语言都包含在内。
+
 ## 0.14.0 (2026-12-04)
 
 Goes with OpenDMR 0.11.0. 配合 OpenDMR 0.11.0。

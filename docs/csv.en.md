@@ -82,6 +82,7 @@ The first 28 are the OpenGD77 ones; the following columns are OpenDMR's.
 | NXDN Scrambler Key ID | **OpenDMR**: the NXDN scrambler key identifier, 1 – 63 |
 | NXDN AES Key | **OpenDMR**: hexadecimal AES key; 32 characters for AES-128 or 64 for AES-256 |
 | NXDN AES Key ID | **OpenDMR**: the NXDN AES key identifier, 1 – 63 |
+| Priority | **OpenDMR**: scan priority channel (Yes / No, empty = No): zone and VFO scans check it between their regular steps (#548) |
 
 `Yes / No` columns also take `True / False`, `1 / 0`.
 

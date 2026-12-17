@@ -131,6 +131,7 @@ function channelEditor(ch, opts) {
                 check(t('eco'), ch.eco, set('eco')),
                 opts.vfo ? null : check(t('zoneSkip'), ch.zoneSkip, set('zoneSkip')),
                 opts.vfo ? null : check(t('allSkip'), ch.allSkip, set('allSkip')),
+                check(t('priority'), ch.priority, set('priority'), 'helpPriority'),
                 check(t('vox'), ch.vox, set('vox')),
                 field(t('aprsConfig'), select([[0, t('none')], ...app.codeplug.aprsConfigs.map((c) => [c.index, c.name])],
                     ch.aprs, (v) => set('aprs')(+v)), {wide: true, help: 'helpChannelAprs'}),
@@ -282,6 +283,7 @@ export function viewChannels(main) {
         el('td', {},
             ch.rxOnly ? el('span', {class: 'tag'}, t('rxOnly')) : null,
             (ch.mode === 'P25' && ch.p25Trunk) ? el('span', {class: 'tag'}, t('p25Trunk')) : null,
+            ch.priority ? el('span', {class: 'tag'}, t('priority')) : null,
             (ch.mode === 'FM' && ch.wide) ? el('span', {class: 'tag'}, '25k') : null));
         ch.row = tr;
         return tr;

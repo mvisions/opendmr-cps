@@ -77,6 +77,7 @@
 | NXDN Scrambler Key ID | **OpenDMR**：NXDN 扰码密钥标识，1 – 63 |
 | NXDN AES Key | **OpenDMR**：十六进制 AES 密钥；AES-128 为 32 个字符，AES-256 为 64 个字符 |
 | NXDN AES Key ID | **OpenDMR**：NXDN AES 密钥标识，1 – 63 |
+| Priority | **OpenDMR**：扫描优先信道（Yes / No，空 = No）：区域和 VFO 扫描在普通步进之间检查它（#548） |
 
 `Yes / No` 的列也接受 `True / False`、`1 / 0`。
 
