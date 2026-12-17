@@ -15,9 +15,9 @@ Goes with the OpenDMR 0.13.13 pre-release. 配合 OpenDMR 0.13.13 预发布版�
   stored in byte 50 bit 0x04 (`CODEPLUG_FLAG3_PRIORITY`); zone and VFO scans check such channels between their regular
   steps (OpenDMR #548). The firmware's other flag3 bits (including NXDN96, 0x02) are preserved.
   扫描优先标志：信道编辑器的复选框和 CSV 末尾的 `Priority` 列，存在第 50 字节 0x04 位。
-- P25 trunking / NAC / squelch / scan speed, D-STAR channels, the per-channel NXDN scrambler and the four UI languages
-  from the upstream CPS are all included.
-  上游 CPS 的 P25 集群 / NAC / 静噪 / 扫描速度、D-STAR 信道、NXDN 扰码和四种界面语言都包含在内。
+- P25 trunking / NAC / squelch / scan speed, D-STAR channels, the per-channel NXDN scrambler, the `AM` / `USB` / `LSB`
+  modes and the four UI languages from the upstream CPS are all included.
+  上游 CPS 的 P25 集群 / NAC / 静噪 / 扫描速度、D-STAR 信道、NXDN 扰码、`AM` / `USB` / `LSB` 模式和四种界面语言都包含在内。
 
 ## 0.14.0 (2026-12-04)
 
