@@ -77,6 +77,7 @@ The first 28 are the OpenGD77 ones; the following columns are OpenDMR's.
 | CAN | **OpenDMR**: M17's channel access number, 0 - 15, empty: 0 (transmitted; receive: not filtered) |
 | DG-ID | **OpenDMR**: YSF's DG-ID, 0 - 99, empty: 0 (transmitted; receive: not filtered) |
 | P25 Trunk | **OpenDMR**: the P25 channel is a trunked system's control channel (Yes / No, empty = No): the radio follows its voice channel grants and never transmits on it; empty in other modes |
+| Priority | **OpenDMR**: scan priority channel (Yes / No, empty = No): zone and VFO scans check it between their regular steps (#548) |
 | NXDN Scrambler Key | **OpenDMR**: the NXDN Type-1 voice scrambler key, 0 – 32767; 0 disables descrambling |
 | NXDN Scrambler Key ID | **OpenDMR**: the NXDN scrambler key identifier, 1 – 63 |
 

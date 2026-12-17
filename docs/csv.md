@@ -72,6 +72,7 @@
 | CAN | **OpenDMR**：M17 的信道接入号，0 - 15，空 = 0（发射用；接收不过滤） |
 | DG-ID | **OpenDMR**：YSF 的 DG-ID，0 - 99，空 = 0（发射用；接收不过滤） |
 | P25 Trunk | **OpenDMR**：P25 信道是集群的控制信道（Yes / No，空 = No）：电台跟随它的话音信道分配，不在它上面发射；别的模式留空 |
+| Priority | **OpenDMR**：扫描优先信道（Yes / No，空 = No）：区域和 VFO 扫描在普通步进之间检查它（#548） |
 | NXDN Scrambler Key | **OpenDMR**：NXDN Type-1 语音扰码密钥，0 – 32767；0 表示关闭解扰 |
 | NXDN Scrambler Key ID | **OpenDMR**：NXDN 扰码密钥标识，1 – 63 |
 

@@ -1,5 +1,19 @@
 # Changelog / 版本记录
 
+## 13.14 (2026-12-17) — pre-release for OpenDMR 0.13.13
+
+Goes with the OpenDMR 0.13.13 pre-release. 配合 OpenDMR 0.13.13 预发布版。
+
+- NXDN Scramble channels: a channel mode of its own (`NXDN Scramble`) with a 15-bit Type-1 key (0 – 32767) and a key
+  ID (1 – 63), stored as the firmware does (the tag 0x40 in byte 42, the key in bytes 52 / 53). The channel editor,
+  the channel list, Channels.csv (`NXDN Scramble Key`, `NXDN Scramble Key ID`) and the CSV documentation know it.
+  NXDN 加扰信道：独立的「NXDN Scramble」模式，15 位密钥和密钥 ID，按固件的存法保存；信道编辑、列表、CSV 和文档都支持。
+- P25 channel controls: NAC, P25 trunking, the squelch and scan-speed settings guarded by the firmware options.
+  P25 信道设置：NAC、集群跟随、静噪和扫描速度。
+- Scan priority flag: a `Priority` checkbox in the channel editor and a `Priority` column in Channels.csv, stored in
+  byte 50 bit 0x04 (`CODEPLUG_FLAG3_PRIORITY`); zone and VFO scans check such channels between their regular steps
+  (OpenDMR #548). 扫描优先标志：信道编辑器的复选框和 CSV 的 `Priority` 列，存在第 50 字节 0x04 位。
+
 ## 0.13.2 (2026-12-02)
 
 Goes with OpenDMR 0.10.4. 配合 OpenDMR 0.10.4。

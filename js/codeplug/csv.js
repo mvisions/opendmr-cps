@@ -134,7 +134,7 @@ const CHANNEL_HEADER = ['Channel Number', 'Channel Name', 'Channel Type', 'Rx Fr
     'Bandwidth (kHz)', 'Colour Code', 'Timeslot', 'Contact', 'TG List', 'DMR ID', 'TS1_TA_Tx', 'TS2_TA_Tx ID',
     'RX Tone', 'TX Tone', 'Squelch', 'Power', 'Rx Only', 'Zone Skip', 'All Skip', 'TOT', 'VOX', 'No Beep', 'No Eco',
     'APRS', 'Latitude', 'Longitude', 'Use Location',
-    'NAC', 'Step (kHz)', 'Force DMO', 'RAN', 'CAN', 'DG-ID', 'P25 Trunk', 'NXDN Scrambler Key',
+    'NAC', 'Step (kHz)', 'Force DMO', 'RAN', 'CAN', 'DG-ID', 'P25 Trunk', 'Priority', 'NXDN Scrambler Key',
     'NXDN Scrambler Key ID']; // OpenDMR's
 
 function squelchText(sql) {
@@ -173,6 +173,7 @@ function channelRow(ch, cp) {
         ch.mode === 'M17' ? ch.can : '',
         ch.mode === 'YSF' ? ch.dgid : '',
         ch.mode === 'P25' ? yesNo(ch.p25Trunk) : '',
+        yesNo(ch.priority),
         ch.mode === NXDN_SCRAMBLE_MODE ? ch.nxdnScramblerKey : '',
         ch.mode === NXDN_SCRAMBLE_MODE ? ch.nxdnScramblerKeyId : '',
     ];
@@ -659,6 +660,7 @@ export function importCsv(cp, files, {replace = false, newChannel}) {
             const dgid = r.cell('DG-ID');
             ch.dgid = dgid === '' ? 0 : number(dgid, 0, YSF_DGID_MAX);
             ch.p25Trunk = (ch.mode === 'P25') && bool(r.cell('P25 Trunk'));
+            ch.priority = bool(r.cell('Priority'));
             imported.push(ch);
         });
         report.counts.channels = imported.length;
